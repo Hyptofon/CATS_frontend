@@ -20,12 +20,22 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  FormDescription,
+} from "@/components/ui/form";
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useEffect } from "react";
 
 interface EditProductDialogProps {
   open: boolean;
@@ -42,24 +52,26 @@ export function EditProductDialog({
 }: EditProductDialogProps) {
   const queryClient = useQueryClient();
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors, isSubmitting },
-    setError,
-  } = useForm<UpdateProductFormData>({
+  const form = useForm<UpdateProductFormData>({
     resolver: zodResolver(updateProductSchema),
     defaultValues: {
       name: product.name,
       description: product.description || "",
       productTypeId: product.productTypeId,
-      shelfLifeDays: product.shelfLifeDays ?? undefined,
+      shelfLifeDays: product.shelfLifeDays ?? null,
     },
   });
 
-  const selectedTypeId = watch("productTypeId");
+  useEffect(() => {
+    if (open && product) {
+      form.reset({
+        name: product.name,
+        description: product.description || "",
+        productTypeId: product.productTypeId,
+        shelfLifeDays: product.shelfLifeDays ?? null,
+      });
+    }
+  }, [open, product, form]);
 
   const onSubmit = async (data: UpdateProductFormData) => {
     try {
@@ -67,7 +79,7 @@ export function EditProductDialog({
         name: data.name,
         description: data.description || null,
         productTypeId: data.productTypeId,
-        shelfLifeDays: data.shelfLifeDays ? Number(data.shelfLifeDays) : null,
+        shelfLifeDays: data.shelfLifeDays ?? null,
       });
       toast.success("Продукт оновлено успішно");
       queryClient.invalidateQueries({ queryKey: ["products"] });
@@ -76,7 +88,7 @@ export function EditProductDialog({
       const validationErrors = getValidationErrors(error);
       if (validationErrors) {
         Object.entries(validationErrors).forEach(([key, messages]) => {
-          setError(key.toLowerCase() as keyof UpdateProductFormData, {
+          form.setError(key.toLowerCase() as keyof UpdateProductFormData, {
             message: messages[0],
           });
         });
@@ -88,69 +100,110 @@ export function EditProductDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Редагувати продукт</DialogTitle>
           <DialogDescription>Оновіть дані продукту</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-prod-name">
-              Назва <span className="text-destructive">*</span>
-            </Label>
-            <Input id="edit-prod-name" {...register("name")} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-          </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Назва <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div className="flex flex-col gap-1.5">
-            <Label>
-              Тип продукту <span className="text-destructive">*</span>
-            </Label>
-            <Select
-              value={selectedTypeId ? selectedTypeId.toString() : ""}
-              onValueChange={(v) => setValue("productTypeId", Number(v))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Оберіть тип" />
-              </SelectTrigger>
-              <SelectContent>
-                {productTypes.map((pt) => (
-                  <SelectItem key={pt.id} value={pt.id.toString()}>
-                    {pt.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.productTypeId && (
-              <p className="text-xs text-destructive">{errors.productTypeId.message}</p>
-            )}
-          </div>
+            <FormField
+              control={form.control}
+              name="productTypeId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Тип продукту <span className="text-destructive">*</span></FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    value={field.value ? field.value.toString() : ""}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Оберіть тип" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {productTypes.map((pt) => (
+                        <SelectItem key={pt.id} value={pt.id.toString()}>
+                          {pt.name}
+                        </SelectItem>
+                      )) || <SelectItem value="0" disabled>Завантаження...</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-prod-desc">Опис</Label>
-            <Textarea id="edit-prod-desc" {...register("description")} />
-            {errors.description && (
-              <p className="text-xs text-destructive">{errors.description.message}</p>
-            )}
-          </div>
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Опис</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      className="resize-none"
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-prod-shelf">Термін придатності (дні)</Label>
-            <Input id="edit-prod-shelf" type="number" min="0" {...register("shelfLifeDays")} />
-            {errors.shelfLifeDays && (
-              <p className="text-xs text-destructive">{errors.shelfLifeDays.message}</p>
-            )}
-          </div>
+            <FormField
+              control={form.control}
+              name="shelfLifeDays"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Термін придатності (дні)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="Необов'язково"
+                      {...field}
+                      value={field.value ?? ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        field.onChange(val === "" ? null : Number(val));
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Якщо не вказано, продукт вважається безстроковим
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Скасувати
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Збереження..." : "Зберегти"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Скасувати
+              </Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? "Збереження..." : "Зберегти"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

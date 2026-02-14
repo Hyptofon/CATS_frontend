@@ -1,22 +1,10 @@
 import { z } from "zod";
+import { UserRole } from "@/types";
 
 // ===== Helper: JSON validator =====
-const optionalJsonString = z
-  .string()
-  .optional()
-  .nullable()
-  .refine(
-    (val) => {
-      if (!val || val.trim() === "") return true;
-      try {
-        JSON.parse(val);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    { message: "Невалідний JSON формат" }
-  );
+// ===== Helper: JSON validator =====
+const optionalJsonString = z.any(); // Allow valid JSON object or string
+
 
 // ===== Container validators (matches CreateContainerDtoValidator / UpdateContainerDtoValidator) =====
 export const createContainerSchema = z.object({
@@ -140,6 +128,10 @@ export const createContainerTypeSchema = z.object({
     .string()
     .min(1, "Назва типу тари обов'язкова")
     .max(100, "Назва типу тари не може перевищувати 100 символів"),
+  codePrefix: z
+    .string()
+    .min(1, "Префікс коду обов'язковий")
+    .max(20, "Префікс коду не може перевищувати 20 символів"),
   defaultUnit: z
     .string()
     .min(1, "Одиниця виміру за замовчуванням обов'язкова")
@@ -168,9 +160,7 @@ export const createProductSchema = z.object({
   shelfLifeDays: z.coerce
     .number()
     .min(0, "Термін придатності не може бути від'ємним")
-    .optional()
-    .nullable()
-    .or(z.literal("")),
+    .nullable(),
 });
 
 export const updateProductSchema = createProductSchema;
@@ -184,9 +174,7 @@ export const createProductTypeSchema = z.object({
   shelfLifeDays: z.coerce
     .number()
     .min(0, "Термін придатності не може бути від'ємним")
-    .optional()
-    .nullable()
-    .or(z.literal("")),
+    .nullable(),
   meta: optionalJsonString,
 });
 
@@ -213,7 +201,7 @@ export const createUserSchema = z.object({
     .optional()
     .nullable()
     .or(z.literal("")),
-  role: z.coerce.number().min(0).max(1, "Невалідна роль"),
+  role: z.nativeEnum(UserRole, { errorMap: () => ({ message: "Невалідна роль" }) }),
   isActive: z.boolean(),
 });
 
@@ -234,10 +222,7 @@ export const updateUserSchema = z.object({
     .max(100, "По батькові не може перевищувати 100 символів")
     .optional()
     .nullable(),
-  role: z.coerce
-    .number()
-    .min(0)
-    .max(1, "Невалідна роль")
+  role: z.nativeEnum(UserRole, { errorMap: () => ({ message: "Невалідна роль" }) })
     .optional()
     .nullable(),
 });
@@ -267,7 +252,7 @@ export const createInvitationSchema = z.object({
     .min(1, "Email обов'язковий")
     .email("Невалідний email")
     .max(200, "Email не може перевищувати 200 символів"),
-  role: z.coerce.number().min(0).max(1, "Невалідна роль"),
+  role: z.nativeEnum(UserRole, { errorMap: () => ({ message: "Невалідна роль" }) }),
 });
 
 // ===== Inferred types =====

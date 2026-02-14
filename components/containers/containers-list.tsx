@@ -1,24 +1,22 @@
 "use client";
 
-import Link from "next/link";
-import type { ContainerDto } from "@/types";
+import { ContainerDto } from "@/types";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Pencil, Trash2 } from "lucide-react";
-import { cn, formatDate, isExpired, isFilledToday } from "@/lib/utils";
+import { Eye, Edit, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { format } from "date-fns";
+import { uk } from "date-fns/locale";
 import { useAuth } from "@/lib/auth-context";
-import { containersApi, getApiErrorMessage } from "@/lib/api";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 
 interface ContainersListProps {
   containers: ContainerDto[];
@@ -26,177 +24,179 @@ interface ContainersListProps {
 
 export function ContainersList({ containers }: ContainersListProps) {
   const { isAdmin } = useAuth();
-  const queryClient = useQueryClient();
-  const [deleteTarget, setDeleteTarget] = useState<ContainerDto | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await containersApi.delete(deleteTarget.id);
-      toast.success("Тару видалено успішно");
-      queryClient.invalidateQueries({ queryKey: ["containers"] });
-      setDeleteTarget(null);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    } finally {
-      setDeleting(false);
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Full":
+        return "bg-green-500 hover:bg-green-600";
+      case "Empty":
+        return "bg-gray-500 hover:bg-gray-600";
+      default:
+        return "bg-blue-500 hover:bg-blue-600";
     }
   };
 
-  if (containers.length === 0) {
+  const isExpired = (dateString?: string | null) => {
+    if (!dateString) return false;
+    return new Date(dateString) < new Date();
+  };
+
+  const isFilledToday = (dateString?: string | null) => {
+    if (!dateString) return false;
+    const date = new Date(dateString);
+    const today = new Date();
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <p className="text-muted-foreground text-lg">Тари не знайдено</p>
-        <p className="text-muted-foreground text-sm mt-1">
-          Спробуйте змінити фільтри або створіть нову тару
-        </p>
-      </div>
+      date.getDate() === today.getDate() &&
+      date.getMonth() === today.getMonth() &&
+      date.getFullYear() === today.getFullYear()
     );
-  }
+  };
+
+  const getRowClass = (container: ContainerDto) => {
+    if (container.currentExpirationDate && isExpired(container.currentExpirationDate)) {
+      return "bg-red-50 dark:bg-red-900/10 hover:bg-red-100 dark:hover:bg-red-900/20";
+    }
+    if (container.currentFilledAt && isFilledToday(container.currentFilledAt)) {
+      return "bg-blue-50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/20";
+    }
+    return "";
+  };
 
   return (
     <>
-      {/* Desktop table */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Код</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Назва</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Тип</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">{"Об'єм"}</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Статус</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Продукт</th>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Виробництво</th>
-              <th className="px-4 py-3 text-right font-medium text-muted-foreground">Дії</th>
-            </tr>
-          </thead>
-          <tbody>
-            {containers.map((container) => {
-              const expired = isExpired(container.currentExpirationDate);
-              const filledTdy = isFilledToday(container.currentFilledAt);
-              return (
-                <tr
-                  key={container.id}
-                  className={cn(
-                    "border-b transition-colors hover:bg-muted/50",
-                    expired && "bg-destructive/5",
-                    filledTdy && !expired && "bg-primary/5"
-                  )}
-                >
-                  <td className="px-4 py-3">
+      {/* Mobile View: Cards */}
+      <div className="grid gap-4 md:hidden">
+        {containers.map((container) => (
+          <Card key={container.id} className={getRowClass(container)}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-lg font-bold">
+                <Link href={`/containers/${container.code}`} className="hover:underline">
+                  📦 {container.code}
+                </Link>
+              </CardTitle>
+              <Badge className={getStatusColor(container.status)}>
+                {container.status}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Назва:</span>
+                  <span className="font-medium">{container.name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Тип:</span>
+                  <span>{container.containerTypeName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Об'єм:</span>
+                  <span>
+                    {container.volume} {container.unit}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Продукт:</span>
+                  <span>{container.currentProductName || "-"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Вироблено:</span>
+                  <span>
+                    {container.currentProductionDate
+                      ? format(new Date(container.currentProductionDate), "dd.MM.yyyy", { locale: uk })
+                      : "-"}
+                  </span>
+                </div>
+                <div className="flex justify-end gap-2 mt-4">
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href={`/containers/${container.code}`}>
+                      <Eye className="h-4 w-4 mr-1" />
+                      Переглянути
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Desktop View: Table */}
+      <div className="hidden md:block rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Код</TableHead>
+              <TableHead>Назва</TableHead>
+              <TableHead>Тип</TableHead>
+              <TableHead>Об'єм</TableHead>
+              <TableHead>Статус</TableHead>
+              <TableHead>Поточний продукт</TableHead>
+              <TableHead>Дата виробництва</TableHead>
+              <TableHead className="text-right">Дії</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {containers.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} className="h-24 text-center">
+                  Немає даних
+                </TableCell>
+              </TableRow>
+            ) : (
+              containers.map((container) => (
+                <TableRow key={container.id} className={getRowClass(container)}>
+                  <TableCell className="font-medium">
                     <Link
                       href={`/containers/${container.code}`}
-                      className="font-mono font-medium text-primary hover:underline"
+                      className="hover:underline text-primary"
                     >
                       {container.code}
                     </Link>
-                  </td>
-                  <td className="px-4 py-3 font-medium">{container.name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{container.containerTypeName}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
+                  </TableCell>
+                  <TableCell>{container.name}</TableCell>
+                  <TableCell>{container.containerTypeName}</TableCell>
+                  <TableCell>
                     {container.volume} {container.unit}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={container.status === "Full" ? "success" : "secondary"}>
-                      {container.status === "Full" ? "Заповнена" : "Порожня"}
+                  </TableCell>
+                  <TableCell>
+                    <Badge className={getStatusColor(container.status)}>
+                      {container.status}
                     </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {container.currentProductName || "-"}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {formatDate(container.currentProductionDate)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link href={`/containers/${container.code}`}>
-                        <Button variant="ghost" size="icon" aria-label="Переглянути">
+                  </TableCell>
+                  <TableCell>{container.currentProductName || "-"}</TableCell>
+                  <TableCell>
+                    {container.currentProductionDate
+                      ? format(new Date(container.currentProductionDate), "dd.MM.yyyy", { locale: uk })
+                      : "-"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button variant="ghost" size="icon" asChild>
+                        <Link href={`/containers/${container.code}`}>
                           <Eye className="h-4 w-4" />
-                        </Button>
-                      </Link>
+                          <span className="sr-only">Переглянути</span>
+                        </Link>
+                      </Button>
                       {isAdmin && (
                         <>
-                          <Link href={`/containers/${container.code}`}>
-                            <Button variant="ghost" size="icon" aria-label="Редагувати">
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Видалити"
-                            onClick={() => setDeleteTarget(container)}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
+                          <Button variant="ghost" size="icon">
+                            <Edit className="h-4 w-4" />
+                            <span className="sr-only">Редагувати</span>
+                          </Button>
+                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Видалити</span>
                           </Button>
                         </>
                       )}
                     </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
-
-      {/* Mobile cards */}
-      <div className="flex flex-col gap-3 md:hidden">
-        {containers.map((container) => {
-          const expired = isExpired(container.currentExpirationDate);
-          const filledTdy = isFilledToday(container.currentFilledAt);
-          return (
-            <Link
-              key={container.id}
-              href={`/containers/${container.code}`}
-              className={cn(
-                "rounded-lg border bg-card p-4 transition-colors hover:bg-muted/50",
-                expired && "border-destructive/30 bg-destructive/5",
-                filledTdy && !expired && "border-primary/30 bg-primary/5"
-              )}
-            >
-              <div className="flex items-start justify-between">
-                <span className="font-mono font-medium text-primary">{container.code}</span>
-                <Badge variant={container.status === "Full" ? "success" : "secondary"}>
-                  {container.status === "Full" ? "Заповнена" : "Порожня"}
-                </Badge>
-              </div>
-              <p className="mt-1 font-medium text-foreground">{container.name}</p>
-              <div className="mt-2 flex flex-col gap-1 text-sm text-muted-foreground">
-                <span>Тип: {container.containerTypeName}</span>
-                <span>
-                  {"Об'єм"}: {container.volume} {container.unit}
-                </span>
-                <span>Продукт: {container.currentProductName || "-"}</span>
-                <span>Виробництво: {formatDate(container.currentProductionDate)}</span>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Delete dialog */}
-      <Dialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Видалити тару</DialogTitle>
-            <DialogDescription>
-              Ви впевнені, що хочете видалити тару {deleteTarget?.code}? Цю дію неможливо скасувати.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-              Скасувати
-            </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Видалення..." : "Видалити"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

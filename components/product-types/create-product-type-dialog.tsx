@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { productTypesApi, getApiErrorMessage, getValidationErrors } from "@/lib/api";
 import { createProductTypeSchema, type CreateProductTypeFormData } from "@/lib/validators";
+import { ProductTypeDto } from "@/types";
+import { MetadataEditor } from "@/components/shared/metadata-editor";
 import {
   Dialog,
   DialogContent,
@@ -17,50 +19,74 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { useEffect } from "react";
 
 interface CreateProductTypeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  typeToEdit?: ProductTypeDto | null;
 }
 
 export function CreateProductTypeDialog({
   open,
   onOpenChange,
+  typeToEdit,
 }: CreateProductTypeDialogProps) {
   const queryClient = useQueryClient();
+  const isEditing = !!typeToEdit;
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-    setError,
-  } = useForm<CreateProductTypeFormData>({
+  const form = useForm<CreateProductTypeFormData>({
     resolver: zodResolver(createProductTypeSchema),
     defaultValues: {
       name: "",
-      shelfLifeDays: undefined,
+      shelfLifeDays: null,
       meta: "",
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      if (typeToEdit) {
+        form.reset({
+          name: typeToEdit.name,
+          shelfLifeDays: typeToEdit.shelfLifeDays,
+          meta: typeToEdit.meta || "",
+        });
+      } else {
+        form.reset({
+          name: "",
+          shelfLifeDays: null,
+          meta: "",
+        });
+      }
+    }
+  }, [open, typeToEdit, form]);
+
   const onSubmit = async (data: CreateProductTypeFormData) => {
     try {
-      await productTypesApi.create({
-        name: data.name,
-        shelfLifeDays: data.shelfLifeDays ? Number(data.shelfLifeDays) : null,
-        meta: data.meta || null,
-      });
-      toast.success("Тип продукту створено успішно");
+      if (isEditing && typeToEdit) {
+        await productTypesApi.update(typeToEdit.id, data);
+        toast.success("Тип продукту оновлено");
+      } else {
+        await productTypesApi.create(data);
+        toast.success("Тип продукту створено");
+      }
       queryClient.invalidateQueries({ queryKey: ["productTypes"] });
-      reset();
       onOpenChange(false);
     } catch (error) {
       const validationErrors = getValidationErrors(error);
       if (validationErrors) {
         Object.entries(validationErrors).forEach(([key, messages]) => {
-          setError(key.toLowerCase() as keyof CreateProductTypeFormData, {
+          form.setError(key.toLowerCase() as keyof CreateProductTypeFormData, {
             message: messages[0],
           });
         });
@@ -72,53 +98,89 @@ export function CreateProductTypeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Створити тип продукту</DialogTitle>
-          <DialogDescription>Заповніть форму для створення нового типу продукту</DialogDescription>
+          <DialogTitle>{isEditing ? "Редагувати тип продукту" : "Створити тип продукту"}</DialogTitle>
+          <DialogDescription>
+            Налаштуйте параметри типу продукту.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pt-name">
-              Назва <span className="text-destructive">*</span>
-            </Label>
-            <Input id="pt-name" placeholder="Введіть назву типу" {...register("name")} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pt-shelf">Термін придатності (дні)</Label>
-            <Input
-              id="pt-shelf"
-              type="number"
-              min="0"
-              placeholder="Не вказано"
-              {...register("shelfLifeDays")}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Назва <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input placeholder="Наприклад: Молоко" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            {errors.shelfLifeDays && (
-              <p className="text-xs text-destructive">{errors.shelfLifeDays.message}</p>
-            )}
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pt-meta">Додаткова інформація (JSON)</Label>
-            <Textarea
-              id="pt-meta"
-              placeholder={'{"примітка": "значення"}'}
-              {...register("meta")}
+            <FormField
+              control={form.control}
+              name="shelfLifeDays"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Термін придатності (днів)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      placeholder="Необов'язково"
+                      {...field}
+                      value={field.value !== null ? field.value : ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        field.onChange(val === "" ? null : Number(val));
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Якщо не вказано, продукт вважається безстроковим за замовчуванням
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            {errors.meta && <p className="text-xs text-destructive">{errors.meta.message}</p>}
-          </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Скасувати
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Створення..." : "Створити"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <div className="space-y-2">
+              <FormLabel>Додаткова інформація</FormLabel>
+              <FormField
+                control={form.control}
+                name="meta"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <MetadataEditor
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Скасувати
+              </Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {isEditing ? "Зберегти" : "Створити"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

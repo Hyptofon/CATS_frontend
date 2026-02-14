@@ -12,20 +12,25 @@ import { Plus, Filter, X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { SearchContainersDto } from "@/types";
 
+import { useDebounce } from "@/lib/use-debounce";
+
 export default function ContainersPage() {
   const { isAdmin } = useAuth();
   const [filters, setFilters] = useState<SearchContainersDto>({});
   const [showFilters, setShowFilters] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
+  // Debounce filters to avoid excessive API calls
+  const debouncedFilters = useDebounce(filters, 500);
+
   const hasFilters = Object.values(filters).some(
     (v) => v !== undefined && v !== null && v !== ""
   );
 
   const { data: containers, isLoading } = useQuery({
-    queryKey: ["containers", filters],
+    queryKey: ["containers", debouncedFilters],
     queryFn: () =>
-      hasFilters ? containersApi.search(filters) : containersApi.getAll(),
+      hasFilters ? containersApi.search(debouncedFilters) : containersApi.getAll(),
   });
 
   const { data: containerTypes } = useQuery({

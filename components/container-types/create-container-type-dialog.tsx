@@ -2,11 +2,12 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { containerTypesApi, getApiErrorMessage, getValidationErrors } from "@/lib/api";
+import { containerTypesApi, productTypesApi, getApiErrorMessage, getValidationErrors } from "@/lib/api";
 import { createContainerTypeSchema, type CreateContainerTypeFormData } from "@/lib/validators";
-import type { ProductTypeDto } from "@/types";
+import { ContainerTypeDto } from "@/types";
+import { MetadataEditor } from "@/components/shared/metadata-editor";
 import {
   Dialog,
   DialogContent,
@@ -17,65 +18,85 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { useEffect } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState } from "react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface CreateContainerTypeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  productTypes: ProductTypeDto[];
+  typeToEdit?: ContainerTypeDto | null;
 }
 
 export function CreateContainerTypeDialog({
   open,
   onOpenChange,
-  productTypes,
+  typeToEdit,
 }: CreateContainerTypeDialogProps) {
   const queryClient = useQueryClient();
-  const [selectedPtIds, setSelectedPtIds] = useState<number[]>([]);
+  const isEditing = !!typeToEdit;
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-    setError,
-  } = useForm<CreateContainerTypeFormData>({
+  const { data: productTypes } = useQuery({
+    queryKey: ["productTypes"],
+    queryFn: productTypesApi.getAll,
+    enabled: open,
+  });
+
+  const form = useForm<CreateContainerTypeFormData>({
     resolver: zodResolver(createContainerTypeSchema),
     defaultValues: {
       name: "",
+      codePrefix: "",
       defaultUnit: "",
-      meta: "",
       allowedProductTypeIds: [],
     },
   });
 
-  const togglePtId = (id: number) => {
-    setSelectedPtIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
+  useEffect(() => {
+    if (open) {
+      if (typeToEdit) {
+        form.reset({
+          name: typeToEdit.name,
+          codePrefix: typeToEdit.codePrefix,
+          defaultUnit: typeToEdit.defaultUnit,
+          allowedProductTypeIds: [], // TODO: Fix this by fetching details 
+        });
+      } else {
+        form.reset({
+          name: "",
+          codePrefix: "",
+          defaultUnit: "",
+          allowedProductTypeIds: [],
+        });
+      }
+    }
+  }, [open, typeToEdit, form]);
 
   const onSubmit = async (data: CreateContainerTypeFormData) => {
     try {
-      await containerTypesApi.create({
-        name: data.name,
-        defaultUnit: data.defaultUnit,
-        meta: data.meta || null,
-        allowedProductTypeIds: selectedPtIds,
-      });
-      toast.success("Тип тари створено успішно");
+      if (isEditing && typeToEdit) {
+        await containerTypesApi.update(typeToEdit.id, data);
+        toast.success("Тип тари оновлено");
+      } else {
+        await containerTypesApi.create(data);
+        toast.success("Тип тари створено");
+      }
       queryClient.invalidateQueries({ queryKey: ["containerTypes"] });
-      reset();
-      setSelectedPtIds([]);
       onOpenChange(false);
     } catch (error) {
       const validationErrors = getValidationErrors(error);
       if (validationErrors) {
         Object.entries(validationErrors).forEach(([key, messages]) => {
-          setError(key.toLowerCase() as keyof CreateContainerTypeFormData, {
+          form.setError(key.toLowerCase() as keyof CreateContainerTypeFormData, {
             message: messages[0],
           });
         });
@@ -87,73 +108,142 @@ export function CreateContainerTypeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Створити тип тари</DialogTitle>
-          <DialogDescription>Заповніть форму для створення нового типу тари</DialogDescription>
+          <DialogTitle>{isEditing ? "Редагувати тип тари" : "Створити тип тари"}</DialogTitle>
+          <DialogDescription>
+            Налаштуйте параметри типу тари.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ct-name">
-              Назва <span className="text-destructive">*</span>
-            </Label>
-            <Input id="ct-name" placeholder="Введіть назву типу тари" {...register("name")} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ct-unit">
-              Одиниця виміру <span className="text-destructive">*</span>
-            </Label>
-            <Input id="ct-unit" placeholder="л" {...register("defaultUnit")} />
-            {errors.defaultUnit && (
-              <p className="text-xs text-destructive">{errors.defaultUnit.message}</p>
-            )}
-          </div>
-
-          {/* Allowed product types */}
-          {productTypes.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <Label>Дозволені типи продуктів</Label>
-              <p className="text-xs text-muted-foreground">
-                Якщо не вибрано жодного, буде дозволено всі типи
-              </p>
-              <div className="flex flex-col gap-2 mt-1 max-h-40 overflow-y-auto rounded-lg border p-3">
-                {productTypes.map((pt) => (
-                  <label
-                    key={pt.id}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <Checkbox
-                      checked={selectedPtIds.includes(pt.id)}
-                      onCheckedChange={() => togglePtId(pt.id)}
-                    />
-                    <span className="text-sm">{pt.name}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ct-meta">Додаткова інформація (JSON)</Label>
-            <Textarea
-              id="ct-meta"
-              placeholder={'{"примітка": "значення"}'}
-              {...register("meta")}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Назва <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input placeholder="Наприклад: Бочка" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            {errors.meta && <p className="text-xs text-destructive">{errors.meta.message}</p>}
-          </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Скасувати
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Створення..." : "Створити"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <FormField
+              control={form.control}
+              name="codePrefix"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Префікс коду <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input placeholder="Наприклад: DRUM" {...field} />
+                  </FormControl>
+                  <FormDescription>Використовується для генерації кодів (напр. DRUM-0001)</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="defaultUnit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Одиниця виміру <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input placeholder="л" {...field} />
+                  </FormControl>
+                  <FormDescription>Використовується за замовчуванням</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="allowedProductTypeIds"
+              render={() => (
+                <FormItem>
+                  <FormLabel className="mb-4">Дозволені типи продуктів (фільтрація)</FormLabel>
+                  <ScrollArea className="h-[200px] border rounded-md p-4">
+                    {productTypes?.map((item) => (
+                      <FormField
+                        key={item.id}
+                        control={form.control}
+                        name="allowedProductTypeIds"
+                        render={({ field }) => {
+                          return (
+                            <FormItem
+                              key={item.id}
+                              className="flex flex-row items-start space-x-3 space-y-0 mb-2"
+                            >
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(item.id)}
+                                  onCheckedChange={(checked) => {
+                                    return checked
+                                      ? field.onChange([...field.value, item.id])
+                                      : field.onChange(
+                                        field.value?.filter(
+                                          (value) => value !== item.id
+                                        )
+                                      )
+                                  }}
+                                />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                {item.name}
+                              </FormLabel>
+                            </FormItem>
+                          )
+                        }}
+                      />
+                    )) || <div className="text-sm text-muted-foreground">Немає типів продуктів</div>}
+                  </ScrollArea>
+                  <FormDescription>
+                    Якщо нічого не обрано, дозволені всі типи продуктів.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="space-y-2">
+              <FormLabel>Додаткова інформація</FormLabel>
+              <FormField
+                control={form.control}
+                name="meta"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <MetadataEditor
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Скасувати
+              </Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {isEditing ? "Зберегти" : "Створити"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

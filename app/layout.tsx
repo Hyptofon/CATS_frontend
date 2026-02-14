@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/lib/query-provider";
 import { AuthProvider } from "@/lib/auth-context";
+import { SessionProvider } from "@/components/providers/session-provider";
 import "./globals.css";
 
 const inter = Inter({
@@ -42,19 +43,21 @@ export default function RootLayout({
     <html lang="uk" suppressHydrationWarning>
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`} suppressHydrationWarning>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <QueryProvider>
-            <AuthProvider>
-              {children}
-              <Toaster
-                position="top-right"
-                richColors
-                closeButton
-                toastOptions={{
-                  duration: 4000,
-                }}
-              />
-            </AuthProvider>
-          </QueryProvider>
+          <SessionProvider>
+            <QueryProvider>
+              <AuthProvider>
+                {children}
+                <Toaster
+                  position="top-right"
+                  richColors
+                  closeButton
+                  toastOptions={{
+                    duration: 4000,
+                  }}
+                />
+              </AuthProvider>
+            </QueryProvider>
+          </SessionProvider>
         </ThemeProvider>
       </body>
     </html>

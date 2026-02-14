@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ContainerTypeDto, ProductDto, ProductTypeDto, SearchContainersDto } from "@/types";
 import { ContainerStatus } from "@/types";
+import { DatePicker } from "@/components/ui/date-picker";
 
 interface ContainerFiltersProps {
   filters: SearchContainersDto;
@@ -67,10 +68,10 @@ export function ContainerFilters({
         <div className="flex flex-col gap-1.5">
           <Label>Статус</Label>
           <Select
-            value={filters.status !== undefined ? filters.status.toString() : "all"}
+            value={filters.status || "all"}
             onValueChange={(v) =>
               update({
-                status: v === "all" ? undefined : (Number(v) as ContainerStatus),
+                status: v === "all" ? undefined : (v as ContainerStatus),
               })
             }
           >
@@ -79,8 +80,8 @@ export function ContainerFilters({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Всі</SelectItem>
-              <SelectItem value="0">Порожня</SelectItem>
-              <SelectItem value="1">Заповнена</SelectItem>
+              <SelectItem value={ContainerStatus.Empty}>Порожня</SelectItem>
+              <SelectItem value={ContainerStatus.Full}>Заповнена</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -131,16 +132,17 @@ export function ContainerFilters({
           </Select>
         </div>
 
+
+
         {/* Production date */}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="productionDate">Дата виробництва</Label>
-          <Input
-            id="productionDate"
-            type="date"
-            value={filters.productionDate || ""}
-            onChange={(e) =>
-              update({ productionDate: e.target.value || undefined })
+          <Label>Дата виробництва</Label>
+          <DatePicker
+            date={filters.productionDate ? new Date(filters.productionDate) : undefined}
+            onSelect={(date) =>
+              update({ productionDate: date ? date.toISOString() : undefined })
             }
+            placeholder="Оберіть дату"
           />
         </div>
 

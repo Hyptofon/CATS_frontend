@@ -1,69 +1,59 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
-import { profileApi } from "@/lib/api";
-import type { UserDto } from "@/types";
+import { createContext, useContext, useEffect } from "react";
+import { useSession, signOut } from "next-auth/react";
 import { UserRole } from "@/types";
+import { useQuery } from "@tanstack/react-query";
+import { profileApi } from "@/lib/api";
 
 interface AuthContextType {
-  user: UserDto | null;
+  user: any | null;
   isLoading: boolean;
   isAdmin: boolean;
-  login: (token: string) => void;
+  isOperator: boolean;
   logout: () => void;
-  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserDto | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { data: session, status } = useSession();
+  const isAuthenticated = status === "authenticated";
 
-  const fetchUser = useCallback(async () => {
-    try {
-      const token = localStorage.getItem("cats_token");
-      if (!token) {
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
-      const userData = await profileApi.get();
-      setUser(userData);
-    } catch {
-      setUser(null);
-      localStorage.removeItem("cats_token");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
+  // Sync session token to localStorage for axios interceptor
   useEffect(() => {
-    fetchUser();
-  }, [fetchUser]);
+    if (session?.accessToken) {
+      localStorage.setItem("cats_token", session.accessToken as string);
+    } else if (status === "unauthenticated") {
+      localStorage.removeItem("cats_token");
+    }
+  }, [session, status]);
 
-  const login = useCallback(
-    (token: string) => {
-      localStorage.setItem("cats_token", token);
-      fetchUser();
-    },
-    [fetchUser]
-  );
+  const { data: profile, isLoading: isProfileLoading } = useQuery({
+    queryKey: ["profile"],
+    queryFn: profileApi.get,
+    enabled: isAuthenticated && !!session?.accessToken, // Ensure token exists
+    retry: false,
+  });
 
-  const logout = useCallback(() => {
+  const isLoading = status === "loading" || (isAuthenticated && isProfileLoading);
+
+  // Use profile from API if available, otherwise fallback to session user (which might be incomplete)
+  // Ideally, we want the API profile because it has the role.
+  const user = profile || session?.user;
+
+  // Determine roles based on profile data
+  const userRole = profile?.role;
+  const isAdmin = userRole === UserRole.Admin;
+  const isOperator = userRole === UserRole.Operator;
+
+  const logout = () => {
     localStorage.removeItem("cats_token");
-    setUser(null);
-    window.location.href = "/login";
-  }, []);
-
-  const refreshUser = useCallback(async () => {
-    await fetchUser();
-  }, [fetchUser]);
-
-  const isAdmin = user?.role === UserRole.Admin;
+    signOut({ callbackUrl: "/login" });
+  };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, isAdmin, login, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, isLoading, isAdmin, isOperator, logout }}>
       {children}
     </AuthContext.Provider>
   );

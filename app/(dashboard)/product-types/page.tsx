@@ -1,57 +1,83 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { productTypesApi } from "@/lib/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { productTypesApi, getApiErrorMessage } from "@/lib/api";
 import { ProductTypesList } from "@/components/product-types/product-types-list";
-import { CreateProductTypeDialog } from "@/components/product-types/create-product-type-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { useState } from "react";
+import { CreateProductTypeDialog } from "@/components/product-types/create-product-type-dialog";
+import { ProductTypeDto } from "@/types";
+import { toast } from "sonner";
 
 export default function ProductTypesPage() {
+  const { isAdmin } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingType, setEditingType] = useState<ProductTypeDto | null>(null);
+  const queryClient = useQueryClient();
 
-  const { data: productTypes, isLoading } = useQuery({
+  const { data: types, isLoading } = useQuery({
     queryKey: ["productTypes"],
     queryFn: productTypesApi.getAll,
   });
 
+  const handleDelete = async (id: number) => {
+    if (confirm("Ви впевнені, що хочете видалити цей тип продукту? Це може призвести до проблем з існуючими продуктами.")) {
+      try {
+        await productTypesApi.delete(id);
+        toast.success("Тип продукту видалено");
+        queryClient.invalidateQueries({ queryKey: ["productTypes"] });
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+      }
+    }
+  };
+
+  const handleEdit = (type: ProductTypeDto) => {
+    setEditingType(type);
+    setCreateOpen(true);
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    setCreateOpen(open);
+    if (!open) setEditingType(null);
+  };
+
+  if (!isAdmin) {
+    return <div>Доступ заборонено</div>;
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-balance">
-          Типи продуктів
-          {productTypes && (
-            <span className="text-muted-foreground font-normal text-lg ml-2">
-              ({productTypes.length})
-            </span>
-          )}
-        </h1>
-        <Button onClick={() => setCreateOpen(true)} className="hidden md:flex">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Типи продуктів</h1>
+        <Button onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4 mr-2" />
           Створити тип
         </Button>
-        <button
-          onClick={() => setCreateOpen(true)}
-          className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg lg:hidden md:hidden"
-          aria-label="Створити тип продукту"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
       </div>
 
       {isLoading ? (
         <div className="flex flex-col gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full rounded-lg" />
-          ))}
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
         </div>
       ) : (
-        <ProductTypesList productTypes={productTypes || []} />
+        <ProductTypesList
+          types={types || []}
+          onDelete={handleDelete}
+          onEdit={handleEdit}
+        />
       )}
 
-      <CreateProductTypeDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreateProductTypeDialog
+        open={createOpen}
+        onOpenChange={handleOpenChange}
+        typeToEdit={editingType}
+      />
     </div>
   );
 }

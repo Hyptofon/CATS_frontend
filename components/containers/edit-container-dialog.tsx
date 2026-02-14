@@ -10,7 +10,15 @@ import type { ContainerDto } from "@/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { MetadataEditor } from "@/components/shared/metadata-editor";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect } from "react";
@@ -28,17 +36,18 @@ export function EditContainerDialog({ open, onOpenChange, container }: EditConta
     queryFn: containerTypesApi.getAll,
   });
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { errors, isSubmitting },
-    setError,
-  } = useForm<UpdateContainerFormData>({
+  const form = useForm<UpdateContainerFormData>({
     resolver: zodResolver(updateContainerSchema),
   });
+
+  const {
+    reset,
+    watch,
+    setValue,
+    setError,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = form;
 
   useEffect(() => {
     if (open && container) {
@@ -81,74 +90,132 @@ export function EditContainerDialog({ open, onOpenChange, container }: EditConta
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Редагувати тару {container.code}</DialogTitle>
           <DialogDescription>Змініть дані тари</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label>Код тари</Label>
-            <Input value={container.code} disabled />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ec-name">Назва тари <span className="text-destructive">*</span></Label>
-            <Input id="ec-name" {...register("name")} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label>Тип тари <span className="text-destructive">*</span></Label>
-            <Select
-              value={selectedTypeId?.toString() || ""}
-              onValueChange={(v) => {
-                const typeId = Number(v);
-                setValue("containerTypeId", typeId);
-                const ct = containerTypes?.find((t) => t.id === typeId);
-                if (ct) setValue("unit", ct.defaultUnit);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Оберіть тип" />
-              </SelectTrigger>
-              <SelectContent>
-                {(containerTypes || []).map((ct) => (
-                  <SelectItem key={ct.id} value={ct.id.toString()}>
-                    {ct.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.containerTypeId && <p className="text-xs text-destructive">{errors.containerTypeId.message}</p>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ec-volume">{"Об'єм"} <span className="text-destructive">*</span></Label>
-              <Input id="ec-volume" type="number" step="0.01" {...register("volume")} />
-              {errors.volume && <p className="text-xs text-destructive">{errors.volume.message}</p>}
+        <Form {...form}>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Код тари</Label>
+              <Input value={container.code} disabled />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ec-unit">Одиниця <span className="text-destructive">*</span></Label>
-              <Input id="ec-unit" {...register("unit")} />
-              {errors.unit && <p className="text-xs text-destructive">{errors.unit.message}</p>}
+
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Назва тари <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="containerTypeId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Тип тари <span className="text-destructive">*</span></FormLabel>
+                  <Select
+                    onValueChange={(value) => {
+                      const typeId = Number(value);
+                      field.onChange(typeId);
+                      const ct = containerTypes?.find((t) => t.id === typeId);
+                      if (ct) setValue("unit", ct.defaultUnit);
+                    }}
+                    value={field.value ? field.value.toString() : ""}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Оберіть тип" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {containerTypes?.map((ct) => (
+                        <SelectItem key={ct.id} value={ct.id.toString()}>
+                          {ct.name}
+                        </SelectItem>
+                      )) || <SelectItem value="0" disabled>Завантаження...</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="volume"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Об'єм <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="0.00"
+                        {...field}
+                        value={field.value ?? ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          field.onChange(value === "" ? undefined : Number(value));
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="unit"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Од. вим. <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ec-meta">Meta (JSON)</Label>
-            <Textarea id="ec-meta" {...register("meta")} />
-            {errors.meta && <p className="text-xs text-destructive">{errors.meta.message}</p>}
-          </div>
+            <div className="space-y-2">
+              <FormLabel>Додаткова інформація</FormLabel>
+              <FormField
+                control={form.control}
+                name="meta"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <MetadataEditor
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Скасувати</Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Збереження..." : "Зберегти"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Скасувати</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Збереження..." : "Зберегти"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

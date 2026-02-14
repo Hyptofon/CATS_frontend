@@ -1,12 +1,12 @@
 // ===== Enums =====
 export enum UserRole {
-  Operator = 0,
-  Admin = 1,
+  Operator = "Operator",
+  Admin = "Admin",
 }
 
 export enum ContainerStatus {
-  Empty = 0,
-  Full = 1,
+  Empty = "Empty",
+  Full = "Full",
 }
 
 // ===== User DTOs =====
@@ -62,20 +62,20 @@ export interface ProductTypeDto {
   id: number;
   name: string;
   shelfLifeDays: number | null;
-  meta: string | null;
+  meta: any;
   createdAt: string;
 }
 
 export interface CreateProductTypeDto {
   name: string;
   shelfLifeDays?: number | null;
-  meta?: string | null;
+  meta?: any;
 }
 
 export interface UpdateProductTypeDto {
   name: string;
   shelfLifeDays?: number | null;
-  meta?: string | null;
+  meta?: any;
 }
 
 // ===== Product DTOs =====
@@ -107,23 +107,26 @@ export interface UpdateProductDto {
 export interface ContainerTypeDto {
   id: number;
   name: string;
+  codePrefix: string;
   defaultUnit: string;
-  meta: string | null;
+  meta: any; // Can be object from backend
   createdAt: string;
   allowedProductTypeNames: string[];
 }
 
 export interface CreateContainerTypeDto {
   name: string;
+  codePrefix: string;
   defaultUnit: string;
-  meta?: string | null;
+  meta?: any; // Allow object
   allowedProductTypeIds: number[];
 }
 
 export interface UpdateContainerTypeDto {
   name: string;
+  codePrefix: string;
   defaultUnit: string;
-  meta?: string | null;
+  meta?: any; // Allow object
   allowedProductTypeIds: number[];
 }
 
@@ -143,7 +146,7 @@ export interface ContainerDto {
   currentProductionDate: string | null;
   currentExpirationDate: string | null;
   currentFilledAt: string | null;
-  meta: string | null;
+  meta: any;
   createdAt: string;
 }
 
@@ -153,7 +156,7 @@ export interface CreateContainerDto {
   volume: number;
   unit: string;
   containerTypeId: number;
-  meta?: string | null;
+  meta?: any;
 }
 
 export interface UpdateContainerDto {
@@ -161,7 +164,7 @@ export interface UpdateContainerDto {
   volume: number;
   unit: string;
   containerTypeId: number;
-  meta?: string | null;
+  meta?: any;
 }
 
 export interface SearchContainersDto {

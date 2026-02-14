@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ThemeToggle } from "./theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface SidebarProps {
   open: boolean;
@@ -111,9 +112,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 onClick={onClose}
                 className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-sidebar-accent/60 transition-colors"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold">
-                  {user.firstName?.charAt(0) || user.email.charAt(0).toUpperCase()}
-                </div>
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.image} alt={user.firstName} />
+                  <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
+                    {user.firstName?.charAt(0) || user.email?.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
                 <div className="flex-1 min-w-0">
                   <p className="truncate text-sm font-medium text-sidebar-accent-foreground">
                     {user.firstName} {user.lastName}

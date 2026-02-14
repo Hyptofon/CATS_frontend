@@ -2,88 +2,112 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { containersApi, productsApi, getApiErrorMessage, getValidationErrors } from "@/lib/api";
 import { fillContainerSchema, type FillContainerFormData } from "@/lib/validators";
-import type { ContainerDto } from "@/types";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { todayISO } from "@/lib/utils";
-import { addDays, format } from "date-fns";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { useEffect } from "react";
+import { DatePicker } from "@/components/ui/date-picker";
 
 interface FillContainerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  container: ContainerDto;
+  containerId: number;
+  containerName: string;
+  defaultUnit: string;
+  maxVolume: number;
 }
 
-export function FillContainerDialog({ open, onOpenChange, container }: FillContainerDialogProps) {
+export function FillContainerDialog({
+  open,
+  onOpenChange,
+  containerId,
+  containerName,
+  defaultUnit,
+  maxVolume,
+}: FillContainerDialogProps) {
   const queryClient = useQueryClient();
 
+  // Fetch products for select
   const { data: products } = useQuery({
     queryKey: ["products"],
     queryFn: productsApi.getAll,
+    enabled: open,
   });
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { errors, isSubmitting },
-    setError,
-  } = useForm<FillContainerFormData>({
+  const form = useForm<FillContainerFormData>({
     resolver: zodResolver(fillContainerSchema),
     defaultValues: {
       productId: 0,
-      quantity: 0,
-      unit: container.unit,
-      productionDate: todayISO(),
-      expirationDate: "",
+      quantity: maxVolume, // Default to full
+      unit: defaultUnit,
+      productionDate: new Date().toISOString(),
+      expirationDate: undefined,
     },
   });
 
-  const selectedProductId = watch("productId");
-  const productionDate = watch("productionDate");
-
-  // Auto-calculate expiration date
+  // Reset form when dialog opens
   useEffect(() => {
-    if (!selectedProductId || !productionDate || !products) return;
-    const product = products.find((p) => p.id === Number(selectedProductId));
-    if (product?.shelfLifeDays) {
-      const expDate = addDays(new Date(productionDate), product.shelfLifeDays);
-      setValue("expirationDate", format(expDate, "yyyy-MM-dd"));
+    if (open) {
+      form.reset({
+        productId: 0,
+        quantity: maxVolume,
+        unit: defaultUnit,
+        productionDate: new Date().toISOString(),
+        expirationDate: undefined,
+      });
     }
-  }, [selectedProductId, productionDate, products, setValue]);
+  }, [open, form, maxVolume, defaultUnit]);
+
+  // Handle product change to auto-set expiration date if needed (future feature)
+  // For now just basic selection
 
   const onSubmit = async (data: FillContainerFormData) => {
     try {
-      await containersApi.fill(container.id, {
+      await containersApi.fill(containerId, {
         productId: data.productId,
         quantity: data.quantity,
         unit: data.unit,
-        productionDate: new Date(data.productionDate).toISOString(),
-        expirationDate: data.expirationDate
-          ? new Date(data.expirationDate).toISOString()
-          : null,
+        productionDate: data.productionDate,
+        expirationDate: data.expirationDate || null,
       });
-      toast.success("Тара заповнена успішно");
-      queryClient.invalidateQueries({ queryKey: ["container", container.code] });
-      queryClient.invalidateQueries({ queryKey: ["container-history"] });
+      toast.success("Тара наповнена успішно");
       queryClient.invalidateQueries({ queryKey: ["containers"] });
-      reset();
+      queryClient.invalidateQueries({ queryKey: ["containerHistory"] });
       onOpenChange(false);
     } catch (error) {
       const validationErrors = getValidationErrors(error);
       if (validationErrors) {
         Object.entries(validationErrors).forEach(([key, messages]) => {
-          setError(key.toLowerCase() as keyof FillContainerFormData, { message: messages[0] });
+          form.setError(key.toLowerCase() as keyof FillContainerFormData, {
+            message: messages[0],
+          });
         });
       } else {
         toast.error(getApiErrorMessage(error));
@@ -93,72 +117,132 @@ export function FillContainerDialog({ open, onOpenChange, container }: FillConta
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Заповнити тару {container.code}</DialogTitle>
+          <DialogTitle>Наповнити тару: {containerName}</DialogTitle>
           <DialogDescription>
-            Оберіть продукт та вкажіть кількість
+            Вкажіть продукт та параметри наповнення.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          {/* Product */}
-          <div className="flex flex-col gap-1.5">
-            <Label>Продукт <span className="text-destructive">*</span></Label>
-            <Select
-              value={selectedProductId ? selectedProductId.toString() : ""}
-              onValueChange={(v) => setValue("productId", Number(v))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Оберіть продукт" />
-              </SelectTrigger>
-              <SelectContent>
-                {(products || []).map((p) => (
-                  <SelectItem key={p.id} value={p.id.toString()}>
-                    {p.name} ({p.productTypeName})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.productId && <p className="text-xs text-destructive">{errors.productId.message}</p>}
-          </div>
 
-          {/* Quantity + Unit */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="quantity">Кількість <span className="text-destructive">*</span></Label>
-              <Input id="quantity" type="number" step="0.001" placeholder="0.000" {...register("quantity")} />
-              <p className="text-xs text-muted-foreground">
-                Макс: {container.volume} {container.unit}
-              </p>
-              {errors.quantity && <p className="text-xs text-destructive">{errors.quantity.message}</p>}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="productId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Продукт <span className="text-destructive">*</span></FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    value={field.value ? field.value.toString() : ""}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Оберіть продукт" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {products?.map((product) => (
+                        <SelectItem key={product.id} value={product.id.toString()}>
+                          {product.name}
+                        </SelectItem>
+                      )) || <SelectItem value="0" disabled>Завантаження...</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="quantity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Кількість <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="0.00"
+                        {...field}
+                        value={field.value ?? ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          field.onChange(value === "" ? undefined : Number(value));
+                        }}
+                      />
+                    </FormControl>
+                    <FormDescription>Макс: {maxVolume}</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="unit"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Од. вим. <span className="text-destructive">*</span></FormLabel>
+                    <FormControl>
+                      <Input {...field} readOnly />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="fill-unit">Одиниця</Label>
-              <Input id="fill-unit" {...register("unit")} disabled />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="productionDate"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Дата виробництва <span className="text-destructive">*</span></FormLabel>
+                    <DatePicker
+                      date={field.value ? new Date(field.value) : undefined}
+                      onSelect={(date) => field.onChange(date?.toISOString())}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="expirationDate"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Термін придатності</FormLabel>
+                    <DatePicker
+                      date={field.value ? new Date(field.value) : undefined}
+                      onSelect={(date) => field.onChange(date?.toISOString())}
+                      placeholder="Не обмежений"
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-          </div>
 
-          {/* Production Date */}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="productionDate">Дата виробництва <span className="text-destructive">*</span></Label>
-            <Input id="productionDate" type="date" {...register("productionDate")} />
-            {errors.productionDate && <p className="text-xs text-destructive">{errors.productionDate.message}</p>}
-          </div>
-
-          {/* Expiration Date */}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="expirationDate">Термін придатності</Label>
-            <Input id="expirationDate" type="date" {...register("expirationDate")} />
-            {errors.expirationDate && <p className="text-xs text-destructive">{errors.expirationDate.message}</p>}
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Скасувати</Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Заповнення..." : "Заповнити"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                Скасувати
+              </Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                Наповнити
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
