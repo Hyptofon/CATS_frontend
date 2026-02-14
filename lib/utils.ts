@@ -1,0 +1,59 @@
+import { type ClassValue, clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+import { format, parseISO, isValid } from "date-fns";
+import { uk } from "date-fns/locale";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function formatDate(dateString: string | null | undefined): string {
+  if (!dateString) return "-";
+  const date = parseISO(dateString);
+  if (!isValid(date)) return "-";
+  return format(date, "dd.MM.yyyy", { locale: uk });
+}
+
+export function formatDateTime(dateString: string | null | undefined): string {
+  if (!dateString) return "-";
+  const date = parseISO(dateString);
+  if (!isValid(date)) return "-";
+  return format(date, "dd.MM.yyyy HH:mm", { locale: uk });
+}
+
+export function formatDateForInput(dateString: string | null | undefined): string {
+  if (!dateString) return "";
+  const date = parseISO(dateString);
+  if (!isValid(date)) return "";
+  return format(date, "yyyy-MM-dd");
+}
+
+export function isExpired(dateString: string | null | undefined): boolean {
+  if (!dateString) return false;
+  const date = parseISO(dateString);
+  return isValid(date) && date < new Date();
+}
+
+export function isFilledToday(dateString: string | null | undefined): boolean {
+  if (!dateString) return false;
+  const date = parseISO(dateString);
+  if (!isValid(date)) return false;
+  const today = new Date();
+  return (
+    date.getFullYear() === today.getFullYear() &&
+    date.getMonth() === today.getMonth() &&
+    date.getDate() === today.getDate()
+  );
+}
+
+export function getRoleName(role: number): string {
+  return role === 1 ? "Admin" : "Operator";
+}
+
+export function getStatusName(status: string): string {
+  return status === "Full" ? "Заповнена" : "Порожня";
+}
+
+export function todayISO(): string {
+  return format(new Date(), "yyyy-MM-dd");
+}
