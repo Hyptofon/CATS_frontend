@@ -119,7 +119,7 @@ export function InviteUserDialog({
                                 <FormItem>
                                     <FormLabel>Роль <span className="text-destructive">*</span></FormLabel>
                                     <Select
-                                        onValueChange={(value) => field.onChange(Number(value))}
+                                        onValueChange={(value) => field.onChange(value as UserRole)}
                                         value={field.value.toString()}
                                     >
                                         <FormControl>

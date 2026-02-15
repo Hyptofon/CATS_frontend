@@ -49,6 +49,7 @@ export function CreateProductTypeDialog({
     defaultValues: {
       name: "",
       shelfLifeDays: null,
+      shelfLifeHours: null,
       meta: "",
     },
   });
@@ -59,12 +60,14 @@ export function CreateProductTypeDialog({
         form.reset({
           name: typeToEdit.name,
           shelfLifeDays: typeToEdit.shelfLifeDays,
+          shelfLifeHours: typeToEdit.shelfLifeHours,
           meta: typeToEdit.meta || "",
         });
       } else {
         form.reset({
           name: "",
           shelfLifeDays: null,
+          shelfLifeHours: null,
           meta: "",
         });
       }
@@ -73,11 +76,18 @@ export function CreateProductTypeDialog({
 
   const onSubmit = async (data: CreateProductTypeFormData) => {
     try {
+      const payload = {
+        ...data,
+        shelfLifeDays: data.shelfLifeDays ?? null,
+        shelfLifeHours: data.shelfLifeHours ?? null,
+        meta: data.meta || null,
+      };
+
       if (isEditing && typeToEdit) {
-        await productTypesApi.update(typeToEdit.id, data);
+        await productTypesApi.update(typeToEdit.id, payload);
         toast.success("Тип продукту оновлено");
       } else {
-        await productTypesApi.create(data);
+        await productTypesApi.create(payload);
         toast.success("Тип продукту створено");
       }
       queryClient.invalidateQueries({ queryKey: ["productTypes"] });
@@ -122,31 +132,56 @@ export function CreateProductTypeDialog({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="shelfLifeDays"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Термін придатності (днів)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      placeholder="Необов'язково"
-                      {...field}
-                      value={field.value !== null ? field.value : ""}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        field.onChange(val === "" ? null : Number(val));
-                      }}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Якщо не вказано, продукт вважається безстроковим за замовчуванням
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="shelfLifeDays"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Термін придатності (днів)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="Необов'язково"
+                        {...field}
+                        value={field.value !== null ? field.value : ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          field.onChange(val === "" ? null : Number(val));
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="shelfLifeHours"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Термін придатності (годин)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="Необов'язково"
+                        {...field}
+                        value={field.value !== null ? field.value : ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          field.onChange(val === "" ? null : Number(val));
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormDescription className="text-xs text-muted-foreground -mt-2">
+              Якщо не вказано, продукт вважається безстроковим за замовчуванням
+            </FormDescription>
 
             <div className="space-y-2">
               <FormLabel>Додаткова інформація</FormLabel>

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatShelfLife } from "@/lib/utils";
+
 import { ProductDto } from "@/types";
 import {
   Table,
@@ -17,9 +19,11 @@ import { useAuth } from "@/lib/auth-context";
 
 interface ProductsListProps {
   products: ProductDto[];
+  onEdit?: (product: ProductDto) => void;
+  onDelete?: (id: number) => void;
 }
 
-export function ProductsList({ products }: ProductsListProps) {
+export function ProductsList({ products, onEdit, onDelete }: ProductsListProps) {
   const { isAdmin } = useAuth();
 
   return (
@@ -30,7 +34,7 @@ export function ProductsList({ products }: ProductsListProps) {
           <Card key={product.id}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-lg font-bold">
-                <Link href={`/products/${product.id}`} className="hover:underline">
+                <Link href={`/products/${product.id}-${product.name.replace(/\s+/g, '-').toLowerCase()}`} className="hover:underline">
                   {product.name}
                 </Link>
               </CardTitle>
@@ -43,7 +47,7 @@ export function ProductsList({ products }: ProductsListProps) {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Термін придатності:</span>
-                  <span>{product.shelfLifeDays ? `${product.shelfLifeDays} дн.` : "-"}</span>
+                  <span>{formatShelfLife(product.shelfLifeDays, product.shelfLifeHours)}</span>
                 </div>
                 {product.description && (
                   <div className="flex flex-col gap-1">
@@ -53,7 +57,7 @@ export function ProductsList({ products }: ProductsListProps) {
                 )}
                 <div className="flex justify-end gap-2 mt-4">
                   <Button variant="outline" size="sm" asChild>
-                    <Link href={`/products/${product.id}`}>
+                    <Link href={`/products/${product.id}-${product.name.replace(/\s+/g, '-').toLowerCase()}`}>
                       <Eye className="h-4 w-4 mr-1" />
                       Переглянути
                     </Link>
@@ -89,15 +93,16 @@ export function ProductsList({ products }: ProductsListProps) {
                 <TableRow key={product.id}>
                   <TableCell className="font-medium">
                     <Link
-                      href={`/products/${product.id}`}
+                      href={`/products/${product.id}-${product.name.replace(/\s+/g, '-').toLowerCase()}`}
                       className="hover:underline text-primary"
                     >
                       {product.name}
                     </Link>
                   </TableCell>
                   <TableCell>{product.productTypeName}</TableCell>
+
                   <TableCell>
-                    {product.shelfLifeDays ? `${product.shelfLifeDays} дн.` : "-"}
+                    {formatShelfLife(product.shelfLifeDays, product.shelfLifeHours)}
                   </TableCell>
                   <TableCell className="max-w-[300px] truncate" title={product.description || ""}>
                     {product.description || "-"}
@@ -105,18 +110,23 @@ export function ProductsList({ products }: ProductsListProps) {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button variant="ghost" size="icon" asChild>
-                        <Link href={`/products/${product.id}`}>
+                        <Link href={`/products/${product.id}-${product.name.replace(/\s+/g, '-').toLowerCase()}`}>
                           <Eye className="h-4 w-4" />
                           <span className="sr-only">Переглянути</span>
                         </Link>
                       </Button>
                       {isAdmin && (
                         <>
-                          <Button variant="ghost" size="icon">
+                          <Button variant="ghost" size="icon" onClick={() => onEdit && onEdit(product)}>
                             <Edit className="h-4 w-4" />
                             <span className="sr-only">Редагувати</span>
                           </Button>
-                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => onDelete && onDelete(product.id)}
+                          >
                             <Trash2 className="h-4 w-4" />
                             <span className="sr-only">Видалити</span>
                           </Button>

@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface EditUserDialogProps {
   open: boolean;
@@ -49,6 +50,7 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
       lastName: user.lastName,
       middleName: user.middleName || "",
       role: user.role,
+      isActive: user.isActive,
     },
   });
 
@@ -56,12 +58,23 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
 
   const onSubmit = async (data: UpdateUserFormData) => {
     try {
+      // 1. Update basic info
       await usersApi.update(user.id, {
         firstName: data.firstName || null,
         lastName: data.lastName || null,
         middleName: data.middleName || null,
         role: data.role ?? null,
       });
+
+      // 2. Handle activation status change
+      if (data.isActive !== user.isActive) {
+        if (data.isActive) {
+          await usersApi.activate(user.id);
+        } else {
+          await usersApi.deactivate(user.id);
+        }
+      }
+
       toast.success("Користувача оновлено успішно");
       queryClient.invalidateQueries({ queryKey: ["users"] });
       onOpenChange(false);
@@ -115,7 +128,7 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
             <Label>Роль</Label>
             <Select
               value={selectedRole !== null && selectedRole !== undefined ? selectedRole.toString() : ""}
-              onValueChange={(v) => setValue("role", Number(v))}
+              onValueChange={(v) => setValue("role", v as UserRole)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Оберіть роль" />
@@ -126,6 +139,15 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
               </SelectContent>
             </Select>
             {errors.role && <p className="text-xs text-destructive">{errors.role.message}</p>}
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="edit-user-active"
+              checked={watch("isActive")}
+              onCheckedChange={(checked) => setValue("isActive", checked === true)}
+            />
+            <Label htmlFor="edit-user-active">Активний акаунт</Label>
           </div>
 
           <DialogFooter>

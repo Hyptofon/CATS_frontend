@@ -1,16 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { containersApi, containerTypesApi, productsApi, productTypesApi } from "@/lib/api";
 import { ContainersList } from "@/components/containers/containers-list";
 import { ContainerFilters } from "@/components/containers/container-filters";
 import { CreateContainerDialog } from "@/components/containers/create-container-dialog";
+import { EditContainerDialog } from "@/components/containers/edit-container-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, Filter, X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import type { SearchContainersDto } from "@/types";
+import { toast } from "sonner";
+import type { ContainerDto, SearchContainersDto } from "@/types";
 
 import { useDebounce } from "@/lib/use-debounce";
 
@@ -19,9 +22,32 @@ export default function ContainersPage() {
   const [filters, setFilters] = useState<SearchContainersDto>({});
   const [showFilters, setShowFilters] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingContainer, setEditingContainer] = useState<ContainerDto | null>(null);
+  const [deletingContainer, setDeletingContainer] = useState<ContainerDto | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Debounce filters to avoid excessive API calls
   const debouncedFilters = useDebounce(filters, 500);
+  const queryClient = useQueryClient();
+
+  const handleDelete = async () => {
+    if (!deletingContainer) return;
+
+    setIsDeleting(true);
+    try {
+      await containersApi.delete(deletingContainer.id);
+      toast.success("Тару видалено успішно");
+      // Invalidate both relevant queries
+      queryClient.invalidateQueries({ queryKey: ["containers"] });
+    } catch (error) {
+      // @ts-ignore
+      const message = error?.response?.data?.detail || "Не вдалося видалити тару";
+      toast.error(message);
+    } finally {
+      setIsDeleting(false);
+      setDeletingContainer(null);
+    }
+  };
 
   const hasFilters = Object.values(filters).some(
     (v) => v !== undefined && v !== null && v !== ""
@@ -116,16 +142,41 @@ export default function ContainersPage() {
           ))}
         </div>
       ) : (
-        <ContainersList containers={containers || []} />
+        <ContainersList
+          containers={containers || []}
+          onEdit={setEditingContainer}
+          onDelete={setDeletingContainer}
+        />
       )}
 
-      {/* Create dialog */}
+      {/* Dialogs */}
       {isAdmin && (
-        <CreateContainerDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          containerTypes={containerTypes || []}
-        />
+        <>
+          <CreateContainerDialog
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+            containerTypes={containerTypes || []}
+          />
+
+          {editingContainer && (
+            <EditContainerDialog
+              open={!!editingContainer}
+              onOpenChange={(open) => !open && setEditingContainer(null)}
+              container={editingContainer}
+            />
+          )}
+
+          <ConfirmDialog
+            open={!!deletingContainer}
+            onOpenChange={(open) => !open && setDeletingContainer(null)}
+            title="Видалити тару?"
+            description={`Ви дійсно хочете видалити тару ${deletingContainer?.code}? Цю дію неможливо скасувати.`}
+            onConfirm={handleDelete}
+            isLoading={isDeleting}
+            variant="destructive"
+            confirmLabel="Видалити"
+          />
+        </>
       )}
     </div>
   );

@@ -56,6 +56,7 @@ export function CreateContainerDialog({
     defaultValues: {
       code: "",
       name: "",
+      // @ts-ignore - Allow undefined for initial empty state
       volume: undefined,
       unit: "",
       containerTypeId: 0,
@@ -82,6 +83,7 @@ export function CreateContainerDialog({
       reset({
         code: "",
         name: "",
+        // @ts-ignore
         volume: undefined,
         unit: "",
         containerTypeId: 0,
@@ -221,7 +223,7 @@ export function CreateContainerDialog({
                   <FormItem>
                     <FormLabel>Од. вим. <span className="text-destructive">*</span></FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} readOnly className="bg-muted text-muted-foreground" tabIndex={-1} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

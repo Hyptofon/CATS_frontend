@@ -34,6 +34,7 @@ export interface UpdateUserDto {
   middleName?: string | null;
   lastName?: string | null;
   role?: UserRole | null;
+  isActive?: boolean;
 }
 
 export interface UpdateProfileDto {
@@ -62,6 +63,7 @@ export interface ProductTypeDto {
   id: number;
   name: string;
   shelfLifeDays: number | null;
+  shelfLifeHours: number | null;
   meta: any;
   createdAt: string;
 }
@@ -69,12 +71,14 @@ export interface ProductTypeDto {
 export interface CreateProductTypeDto {
   name: string;
   shelfLifeDays?: number | null;
+  shelfLifeHours?: number | null;
   meta?: any;
 }
 
 export interface UpdateProductTypeDto {
   name: string;
   shelfLifeDays?: number | null;
+  shelfLifeHours?: number | null;
   meta?: any;
 }
 
@@ -86,6 +90,7 @@ export interface ProductDto {
   productTypeId: number;
   productTypeName: string;
   shelfLifeDays: number | null;
+  shelfLifeHours: number | null;
   createdAt: string;
 }
 
@@ -94,6 +99,7 @@ export interface CreateProductDto {
   description?: string | null;
   productTypeId: number;
   shelfLifeDays?: number | null;
+  shelfLifeHours?: number | null;
 }
 
 export interface UpdateProductDto {
@@ -101,6 +107,7 @@ export interface UpdateProductDto {
   description?: string | null;
   productTypeId: number;
   shelfLifeDays?: number | null;
+  shelfLifeHours?: number | null;
 }
 
 // ===== Container Type DTOs =====

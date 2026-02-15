@@ -20,9 +20,11 @@ import { useAuth } from "@/lib/auth-context";
 
 interface ContainersListProps {
   containers: ContainerDto[];
+  onEdit?: (container: ContainerDto) => void;
+  onDelete?: (container: ContainerDto) => void;
 }
 
-export function ContainersList({ containers }: ContainersListProps) {
+export function ContainersList({ containers, onEdit, onDelete }: ContainersListProps) {
   const { isAdmin } = useAuth();
 
   const getStatusColor = (status: string) => {
@@ -179,11 +181,22 @@ export function ContainersList({ containers }: ContainersListProps) {
                       </Button>
                       {isAdmin && (
                         <>
-                          <Button variant="ghost" size="icon">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onEdit?.(container)}
+                            title="Редагувати"
+                          >
                             <Edit className="h-4 w-4" />
                             <span className="sr-only">Редагувати</span>
                           </Button>
-                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => onDelete?.(container)}
+                            title="Видалити"
+                          >
                             <Trash2 className="h-4 w-4" />
                             <span className="sr-only">Видалити</span>
                           </Button>

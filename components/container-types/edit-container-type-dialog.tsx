@@ -18,8 +18,16 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { MetadataEditor } from "@/components/shared/metadata-editor";
 import { Label } from "@/components/ui/label";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Checkbox } from "@/components/ui/checkbox";
 
 interface EditContainerTypeDialogProps {
@@ -44,20 +52,23 @@ export function EditContainerTypeDialog({
 
   const [selectedPtIds, setSelectedPtIds] = useState<number[]>(initialIds);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    setError,
-  } = useForm<UpdateContainerTypeFormData>({
+  const form = useForm<UpdateContainerTypeFormData>({
     resolver: zodResolver(updateContainerTypeSchema),
     defaultValues: {
       name: containerType.name,
+      codePrefix: containerType.codePrefix,
       defaultUnit: containerType.defaultUnit,
       meta: containerType.meta || "",
       allowedProductTypeIds: initialIds,
     },
   });
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    setError,
+  } = form;
 
   const togglePtId = (id: number) => {
     setSelectedPtIds((prev) =>
@@ -69,6 +80,7 @@ export function EditContainerTypeDialog({
     try {
       await containerTypesApi.update(containerType.id, {
         name: data.name,
+        codePrefix: data.codePrefix,
         defaultUnit: data.defaultUnit,
         meta: data.meta || null,
         allowedProductTypeIds: selectedPtIds,
@@ -97,57 +109,94 @@ export function EditContainerTypeDialog({
           <DialogTitle>Редагувати тип тари</DialogTitle>
           <DialogDescription>Оновіть дані типу тари</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-ct-name">
-              Назва <span className="text-destructive">*</span>
-            </Label>
-            <Input id="edit-ct-name" {...register("name")} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-          </div>
+        <Form {...form}>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Назва <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-ct-unit">
-              Одиниця виміру <span className="text-destructive">*</span>
-            </Label>
-            <Input id="edit-ct-unit" {...register("defaultUnit")} />
-            {errors.defaultUnit && (
-              <p className="text-xs text-destructive">{errors.defaultUnit.message}</p>
-            )}
-          </div>
+            <FormField
+              control={form.control}
+              name="codePrefix"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Префікс коду <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          {productTypes.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <Label>Дозволені типи продуктів</Label>
-              <div className="flex flex-col gap-2 mt-1 max-h-40 overflow-y-auto rounded-lg border p-3">
-                {productTypes.map((pt) => (
-                  <label key={pt.id} className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox
-                      checked={selectedPtIds.includes(pt.id)}
-                      onCheckedChange={() => togglePtId(pt.id)}
-                    />
-                    <span className="text-sm">{pt.name}</span>
-                  </label>
-                ))}
+            <FormField
+              control={form.control}
+              name="defaultUnit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Одиниця виміру <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {productTypes.length > 0 && (
+              <div className="space-y-1.5">
+                <Label>Дозволені типи продуктів</Label>
+                <div className="flex flex-col gap-2 mt-1 max-h-40 overflow-y-auto rounded-lg border p-3">
+                  {productTypes.map((pt) => (
+                    <label key={pt.id} className="flex items-center gap-2 cursor-pointer">
+                      <Checkbox
+                        checked={selectedPtIds.includes(pt.id)}
+                        onCheckedChange={() => togglePtId(pt.id)}
+                      />
+                      <span className="text-sm">{pt.name}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="edit-ct-meta">Додаткова інформація (JSON)</Label>
-            <Textarea id="edit-ct-meta" {...register("meta")} />
-            {errors.meta && <p className="text-xs text-destructive">{errors.meta.message}</p>}
-          </div>
+            <FormField
+              control={form.control}
+              name="meta"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Додаткова інформація</FormLabel>
+                  <FormControl>
+                    <MetadataEditor
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Скасувати
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Збереження..." : "Зберегти"}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Скасувати
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Збереження..." : "Зберегти"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

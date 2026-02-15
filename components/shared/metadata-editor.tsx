@@ -2,8 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, GripVertical } from "lucide-react";
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface MetadataEditorProps {
     value?: Record<string, string> | null;
@@ -32,7 +33,7 @@ export function MetadataEditor({ value, onChange }: MetadataEditorProps) {
             value: v,
         }));
         setPairs(newPairs);
-    }, []);
+    }, []); // Run once on mount
 
     const updateParent = (currentPairs: KeyValuePair[]) => {
         if (currentPairs.length === 0) {
@@ -68,48 +69,50 @@ export function MetadataEditor({ value, onChange }: MetadataEditorProps) {
     };
 
     return (
-        <div className="space-y-2">
-            <div className="rounded-md border">
-                <div className="grid grid-cols-[1fr,1fr,40px] gap-2 p-2 bg-muted/50 text-xs font-medium text-muted-foreground border-b text-center">
-                    <div className="text-left px-2">Параметр</div>
-                    <div className="text-left px-2">Значення</div>
-                    <div></div>
+        <div className="space-y-3">
+            {pairs.length > 0 && (
+                <div className="grid grid-cols-[1fr,1fr,auto] gap-2 px-1 text-xs font-medium text-muted-foreground">
+                    <div>Параметр</div>
+                    <div>Значення</div>
+                    <div className="w-8"></div>
                 </div>
-                <div className="p-2 space-y-2">
-                    {pairs.length === 0 ? (
-                        <div className="text-center py-4 text-sm text-muted-foreground">
-                            Немає додаткових параметрів
-                        </div>
-                    ) : (
-                        pairs.map((pair) => (
-                            <div key={pair.id} className="grid grid-cols-[1fr,1fr,40px] gap-2 items-center group">
-                                <Input
-                                    placeholder="Назва"
-                                    value={pair.key}
-                                    onChange={(e) => updatePair(pair.id, "key", e.target.value)}
-                                    className="h-8"
-                                />
-                                <Input
-                                    placeholder="Значення"
-                                    value={pair.value}
-                                    onChange={(e) => updatePair(pair.id, "value", e.target.value)}
-                                    className="h-8"
-                                />
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => removePair(pair.id)}
-                                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                                    title="Видалити"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        ))
-                    )}
-                </div>
+            )}
+
+            <div className="space-y-2">
+                {pairs.map((pair) => (
+                    <div key={pair.id} className="group flex items-center gap-2">
+                        <Input
+                            placeholder="Назва (напр. Колір)"
+                            value={pair.key}
+                            onChange={(e) => updatePair(pair.id, "key", e.target.value)}
+                            className="bg-background h-9"
+                        />
+                        <Input
+                            placeholder="Значення (напр. Червоний)"
+                            value={pair.value}
+                            onChange={(e) => updatePair(pair.id, "value", e.target.value)}
+                            className="bg-background h-9"
+                        />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => removePair(pair.id)}
+                            className="h-9 w-9 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                            title="Видалити"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                ))}
             </div>
+
+            {pairs.length === 0 && (
+                <div className="text-center p-4 border border-dashed rounded-md text-muted-foreground text-sm bg-muted/10">
+                    Немає додаткових параметрів
+                </div>
+            )}
+
             <Button
                 type="button"
                 variant="outline"

@@ -1,5 +1,3 @@
-"use client";
-
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
@@ -34,17 +32,21 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useEffect } from "react";
+import { ProductDto } from "@/types";
 
 interface CreateProductDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  productToEdit?: ProductDto | null;
 }
 
 export function CreateProductDialog({
   open,
   onOpenChange,
+  productToEdit,
 }: CreateProductDialogProps) {
   const queryClient = useQueryClient();
+  const isEditing = !!productToEdit;
 
   // Fetch product types for select
   const { data: productTypes } = useQuery({
@@ -60,30 +62,41 @@ export function CreateProductDialog({
       description: "",
       productTypeId: 0,
       shelfLifeDays: null,
+      shelfLifeHours: null,
     },
   });
 
-  // Reset form when dialog opens/closes
+  // Reset form when dialog opens/closes or productToEdit changes
   useEffect(() => {
     if (open) {
       form.reset({
-        name: "",
-        description: "",
-        productTypeId: 0,
-        shelfLifeDays: null,
+        name: productToEdit?.name || "",
+        description: productToEdit?.description || "",
+        productTypeId: productToEdit?.productTypeId || 0,
+        shelfLifeDays: productToEdit?.shelfLifeDays ?? null,
+        shelfLifeHours: productToEdit?.shelfLifeHours ?? null,
       });
     }
-  }, [open, form]);
+  }, [open, productToEdit, form]);
 
   const onSubmit = async (data: CreateProductFormData) => {
     try {
-      await productsApi.create({
+      const payload = {
         name: data.name,
         description: data.description || null,
         productTypeId: data.productTypeId,
-        shelfLifeDays: data.shelfLifeDays || null,
-      });
-      toast.success("Продукт створено успішно");
+        shelfLifeDays: data.shelfLifeDays ?? null,
+        shelfLifeHours: data.shelfLifeHours ?? null,
+      };
+
+      if (isEditing && productToEdit) {
+        await productsApi.update(productToEdit.id, payload);
+        toast.success("Продукт оновлено успішно");
+      } else {
+        await productsApi.create(payload);
+        toast.success("Продукт створено успішно");
+      }
+
       queryClient.invalidateQueries({ queryKey: ["products"] });
       onOpenChange(false);
     } catch (error) {
@@ -104,9 +117,9 @@ export function CreateProductDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Створити продукт</DialogTitle>
+          <DialogTitle>{isEditing ? "Редагувати продукт" : "Створити продукт"}</DialogTitle>
           <DialogDescription>
-            Заповніть форму для створення нового продукту.
+            {isEditing ? "Оновіть дані продукту." : "Заповніть форму для створення нового продукту."}
           </DialogDescription>
         </DialogHeader>
 
@@ -154,31 +167,56 @@ export function CreateProductDialog({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="shelfLifeDays"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Термін придатності (днів)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      placeholder="Необов'язково"
-                      {...field}
-                      value={field.value !== null ? field.value : ""}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        field.onChange(val === "" ? null : Number(val));
-                      }}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Якщо не вказано, продукт вважається безстроковим
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="shelfLifeDays"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Термін придатності (днів)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="Необов'язково"
+                        {...field}
+                        value={field.value !== null ? field.value : ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          field.onChange(val === "" ? null : Number(val));
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="shelfLifeHours"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Термін придатності (годин)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="Необов'язково"
+                        {...field}
+                        value={field.value !== null ? field.value : ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          field.onChange(val === "" ? null : Number(val));
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormDescription className="text-xs text-muted-foreground -mt-2">
+              Якщо не вказано, будуть використані значення з типу продукту.
+            </FormDescription>
 
             <FormField
               control={form.control}
@@ -208,7 +246,7 @@ export function CreateProductDialog({
                 Скасувати
               </Button>
               <Button type="submit" disabled={form.formState.isSubmitting}>
-                Створити
+                {isEditing ? "Зберегти" : "Створити"}
               </Button>
             </DialogFooter>
           </form>

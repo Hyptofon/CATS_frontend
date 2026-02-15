@@ -64,20 +64,68 @@ api.interceptors.response.use(
 );
 
 // Helper to extract error message
+// Helper to translate known error messages
+function tryTranslateError(message: string): string | null {
+  if (!message) return null;
+
+  // Translation: "Product type 'X' is not allowed in container type 'Y'"
+  const productTypeMatch = message.match(/Product type '(.*?)' is not allowed in container type '(.*?)'/);
+  if (productTypeMatch) {
+    return `Тип продукту '${productTypeMatch[1]}' не дозволений для типу тари '${productTypeMatch[2]}'`;
+  }
+
+  // Translation: "User with email ... already exists."
+  const userExistsMatch = message.match(/User with email (.*?) already exists/i);
+  if (userExistsMatch) {
+    return `Користувач з email '${userExistsMatch[1]}' вже існує`;
+  }
+
+  // Translation: "You cannot deactivate your own account."
+  if (message.match(/You cannot deactivate your own account/i)) {
+    return "Ви не можете деактивувати власний акаунт";
+  }
+
+  return null;
+}
+
 export function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data;
-    if (data?.detail) return data.detail;
-    if (data?.title) return data.title;
-    if (typeof data === "string") return data;
+
+    // 1. Check 'detail' field
+    if (data?.detail) {
+      const translated = tryTranslateError(data.detail);
+      if (translated) return translated;
+      return data.detail;
+    }
+
+    // 2. Check 'title' field
+    if (data?.title) {
+      const translated = tryTranslateError(data.title);
+      if (translated) return translated;
+      return data.title;
+    }
+
+    // 3. Check if data is a raw string
+    if (typeof data === "string") {
+      const translated = tryTranslateError(data);
+      if (translated) return translated;
+      return data;
+    }
+
+    // 4. Fallback based on status code
     switch (error.response?.status) {
       case 400:
         return "Невалідні дані запиту";
+      case 401:
+        return "Необхідна авторизація";
       case 403:
         return "У вас немає доступу до цієї дії";
       case 404:
         return "Запис не знайдено";
       case 409:
+        // Try to verify if there is any other info in data even if structural checks failed? 
+        // Usually 409 comes with a detail. If we reached here, it means we didn't find specific detail/title.
         return "Конфлікт даних";
       case 500:
         return "Виникла помилка на сервері. Спробуйте пізніше";
@@ -85,6 +133,11 @@ export function getApiErrorMessage(error: unknown): string {
         return "Виникла невідома помилка";
     }
   }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
   return "Виникла невідома помилка";
 }
 
@@ -188,6 +241,8 @@ export const productTypesApi = {
 // ===== Users API =====
 export const usersApi = {
   getAll: () => api.get<UserDto[]>("/users").then((r) => r.data),
+
+  getById: (id: string) => api.get<UserDto>(`/users/${id}`).then((r) => r.data),
 
   create: (data: CreateUserDto) => api.post<UserDto>("/users", data).then((r) => r.data),
 

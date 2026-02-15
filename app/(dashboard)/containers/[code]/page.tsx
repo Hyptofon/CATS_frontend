@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { containersApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Edit, Milk, Droplets } from "lucide-react";
+import { QrCodeDialog } from "@/components/containers/qr-code-dialog";
+import { ArrowLeft, Edit, Milk, Droplets, QrCode } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -27,6 +28,7 @@ export default function ContainerDetailsPage() {
   const code = params.code as string;
   const { isAdmin, isOperator } = useAuth();
   const [fillOpen, setFillOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const { data: container, isLoading, refetch } = useQuery({
     queryKey: ["containers", code],
@@ -144,6 +146,11 @@ export default function ContainerDetailsPage() {
                 Редагувати параметри
               </Button>
             )}
+
+            <Button variant="outline" className="w-full justify-start" onClick={() => setQrOpen(true)}>
+              <QrCode className="mr-2 h-4 w-4" />
+              QR-код
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -189,6 +196,14 @@ export default function ContainerDetailsPage() {
           containerName={container.name}
           defaultUnit={container.unit}
           maxVolume={container.volume}
+        />
+      )}
+
+      {container && (
+        <QrCodeDialog
+          open={qrOpen}
+          onOpenChange={setQrOpen}
+          containerCode={container.code}
         />
       )}
     </div>

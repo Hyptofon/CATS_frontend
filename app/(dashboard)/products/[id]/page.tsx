@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import { productsApi } from "@/lib/api";
+import { productsApi, getApiErrorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Edit, Trash2 } from "lucide-react";
@@ -18,29 +18,53 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { uk } from "date-fns/locale";
+import { useBreadcrumbs } from "@/lib/breadcrumbs-context";
+import { useEffect, useState } from "react";
+import { CreateProductDialog } from "@/components/products/create-product-dialog";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function ProductDetailsPage() {
     const params = useParams();
     const router = useRouter();
-    const id = Number(params.id);
+    // Parse ID from potentially "4-milk" string
+    const id = parseInt(String(params.id), 10);
     const { isAdmin } = useAuth();
+    const { setLabel } = useBreadcrumbs();
+    const [editOpen, setEditOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const queryClient = useQueryClient();
 
     const { data: product, isLoading } = useQuery({
         queryKey: ["products", id],
         queryFn: () => productsApi.getById(id),
-        enabled: !!id,
+        enabled: !!id && !isNaN(id),
     });
+
+    useEffect(() => {
+        if (product) {
+            // Set breadcrumb label for this segment (e.g., "4-milk" or "4")
+            setLabel(String(params.id), product.name);
+        }
+    }, [product, params.id, setLabel]);
 
     const handleDelete = async () => {
         if (!product) return;
-        if (confirm("Ви впевнені, що хочете видалити цей продукт?")) {
-            try {
-                await productsApi.delete(id);
-                toast.success("Продукт видалено");
-                router.push("/products");
-            } catch (error) {
-                toast.error("Помилка при видаленні продукту");
-            }
+        try {
+            await productsApi.delete(id);
+            toast.success("Продукт видалено");
+            queryClient.invalidateQueries({ queryKey: ["products"] });
+            router.push("/products");
+        } catch (error) {
+            toast.error(getApiErrorMessage(error));
         }
     };
 
@@ -82,7 +106,11 @@ export default function ProductDetailsPage() {
                             <div className="font-medium">{product.productTypeName}</div>
 
                             <div className="text-muted-foreground">Термін придатності:</div>
-                            <div>{product.shelfLifeDays ? `${product.shelfLifeDays} дн.` : "Необмежений"}</div>
+                            <div>
+                                {product.shelfLifeDays || product.shelfLifeHours
+                                    ? ((product.shelfLifeDays ? `${product.shelfLifeDays} дн. ` : "") + (product.shelfLifeHours ? `${product.shelfLifeHours} год.` : "")).trim()
+                                    : "Необмежений"}
+                            </div>
 
                             <div className="text-muted-foreground">Створено:</div>
                             <div>{format(new Date(product.createdAt), "PPP", { locale: uk })}</div>
@@ -97,7 +125,7 @@ export default function ProductDetailsPage() {
                     </CardContent>
                 </Card>
 
-                {/* Actions - Placeholder for now, maybe history later */}
+                {/* Actions */}
                 <Card>
                     <CardHeader>
                         <CardTitle>Дії</CardTitle>
@@ -105,11 +133,11 @@ export default function ProductDetailsPage() {
                     <CardContent className="flex flex-col gap-3">
                         {isAdmin ? (
                             <>
-                                <Button variant="outline" className="justify-start">
+                                <Button variant="outline" className="justify-start" onClick={() => setEditOpen(true)}>
                                     <Edit className="h-4 w-4 mr-2" />
                                     Редагувати продукт
                                 </Button>
-                                <Button variant="destructive" className="justify-start" onClick={handleDelete}>
+                                <Button variant="destructive" className="justify-start" onClick={() => setDeleteOpen(true)}>
                                     <Trash2 className="h-4 w-4 mr-2" />
                                     Видалити продукт
                                 </Button>
@@ -122,6 +150,30 @@ export default function ProductDetailsPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Dialogs */}
+            <CreateProductDialog
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                productToEdit={product}
+            />
+
+            <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Ви впевнені?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Ви збираєтесь видалити продукт "{product.name}". Цю дію не можна скасувати.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Скасувати</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                            Видалити
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { productsApi } from "@/lib/api";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { productsApi, getApiErrorMessage } from "@/lib/api";
 import { ProductsList } from "@/components/products/products-list";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,15 +9,58 @@ import { Plus } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useState } from "react";
 import { CreateProductDialog } from "@/components/products/create-product-dialog";
+import { ProductDto } from "@/types";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function ProductsPage() {
   const { isAdmin } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<ProductDto | null>(null);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["products"],
     queryFn: productsApi.getAll,
   });
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await productsApi.delete(deleteId);
+      toast.success("Продукт видалено");
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    } catch (error) {
+      // Check for specific error message about dependencies if relevant for products
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setDeleteId(null);
+    }
+  };
+
+  const handleDeleteClick = (id: number) => {
+    setDeleteId(id);
+  };
+
+  const handleEdit = (product: ProductDto) => {
+    setEditingProduct(product);
+    setCreateOpen(true);
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    setCreateOpen(open);
+    if (!open) setEditingProduct(null);
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,16 +102,38 @@ export default function ProductsPage() {
           ))}
         </div>
       ) : (
-        <ProductsList products={products || []} />
+        <ProductsList
+          products={products || []}
+          onEdit={handleEdit}
+          onDelete={handleDeleteClick}
+        />
       )}
 
-      {/* Create dialog */}
+      {/* Create/Edit dialog */}
       {isAdmin && (
         <CreateProductDialog
           open={createOpen}
-          onOpenChange={setCreateOpen}
+          onOpenChange={handleOpenChange}
+          productToEdit={editingProduct}
         />
       )}
+
+      <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ви впевнені?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ви збираєтесь видалити продукт. Цю дію не можна скасувати.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Скасувати</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Видалити
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

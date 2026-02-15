@@ -13,12 +13,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Edit } from "lucide-react";
+import Link from "next/link";
 
 interface UsersListProps {
   users: UserDto[];
+  onEdit?: (user: UserDto) => void;
 }
 
-export function UsersList({ users }: UsersListProps) {
+export function UsersList({ users, onEdit }: UsersListProps) {
   return (
     <>
       {/* Mobile View: Cards */}
@@ -43,6 +45,12 @@ export function UsersList({ users }: UsersListProps) {
                   <span className="text-muted-foreground mr-2">Роль:</span>
                   {user.role === UserRole.Admin ? "Адміністратор" : "Оператор"}
                 </div>
+                {onEdit && (
+                  <Button variant="outline" size="sm" className="w-full mt-2" onClick={() => onEdit(user)}>
+                    <Edit className="h-4 w-4 mr-2" />
+                    Редагувати
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -72,7 +80,12 @@ export function UsersList({ users }: UsersListProps) {
               users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">
-                    {user.firstName} {user.lastName}
+                    <Link
+                      href={`/users/${user.id}-${user.firstName}-${user.lastName}`.toLowerCase()}
+                      className="hover:underline text-primary"
+                    >
+                      {user.firstName} {user.lastName}
+                    </Link>
                   </TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>
@@ -84,10 +97,12 @@ export function UsersList({ users }: UsersListProps) {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon">
-                      <Edit className="h-4 w-4" />
-                      <span className="sr-only">Редагувати</span>
-                    </Button>
+                    {onEdit && (
+                      <Button variant="ghost" size="icon" onClick={() => onEdit(user)}>
+                        <Edit className="h-4 w-4" />
+                        <span className="sr-only">Редагувати</span>
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))

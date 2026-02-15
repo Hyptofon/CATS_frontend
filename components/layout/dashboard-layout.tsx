@@ -8,6 +8,7 @@ import { Breadcrumbs } from "./breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
+import { BreadcrumbsProvider } from "@/lib/breadcrumbs-context";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -43,11 +44,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4 text-center px-4 max-w-md">
-          <Package className="h-10 w-10 text-warning" />
-          <h1 className="text-xl font-semibold text-foreground">Очікування підтвердження</h1>
+          <Package className="h-10 w-10 text-destructive" />
+          <h1 className="text-xl font-semibold text-foreground">Акаунт не активний</h1>
           <p className="text-muted-foreground">
-            Ваш обліковий запис очікує підтвердження від адміністратора. Зверніться до адміністратора для активації.
+            Ваш обліковий запис заблоковано або він ще не активований.
+            <br />
+            Зверніться до адміністратора для відновлення доступу.
           </p>
+          <Link href="/api/auth/signout">
+            <Button variant="outline">Вийти</Button>
+          </Link>
         </div>
       </div>
     );
@@ -82,8 +88,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Content area */}
         <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">
           <div className="px-4 py-4 lg:px-8 lg:py-6">
-            <Breadcrumbs />
-            <div className="mt-2">{children}</div>
+            <BreadcrumbsProvider>
+              <Breadcrumbs />
+              <div className="mt-2">{children}</div>
+            </BreadcrumbsProvider>
           </div>
         </main>
 

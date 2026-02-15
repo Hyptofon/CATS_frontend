@@ -1,5 +1,7 @@
 "use client";
 
+import { formatShelfLife } from "@/lib/utils";
+
 import { ProductTypeDto } from "@/types";
 import {
   Table,
@@ -28,7 +30,7 @@ export function ProductTypesList({ types, onDelete, onEdit }: ProductTypesListPr
         <TableHeader>
           <TableRow>
             <TableHead>Назва</TableHead>
-            <TableHead>Термін придатності (днів)</TableHead>
+            <TableHead>Термін придатності</TableHead>
             {isAdmin && <TableHead className="text-right">Дії</TableHead>}
           </TableRow>
         </TableHeader>
@@ -43,7 +45,8 @@ export function ProductTypesList({ types, onDelete, onEdit }: ProductTypesListPr
             types.map((type) => (
               <TableRow key={type.id}>
                 <TableCell className="font-medium">{type.name}</TableCell>
-                <TableCell>{type.shelfLifeDays ?? "Необмежений"}</TableCell>
+
+                <TableCell>{formatShelfLife(type.shelfLifeDays, type.shelfLifeHours)}</TableCell>
                 {isAdmin && (
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">

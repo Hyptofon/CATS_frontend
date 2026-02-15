@@ -57,3 +57,22 @@ export function getStatusName(status: string): string {
 export function todayISO(): string {
   return format(new Date(), "yyyy-MM-dd");
 }
+
+export function formatShelfLife(days: number | null | undefined, hours: number | null | undefined): string {
+  let d = days ?? 0;
+  let h = hours ?? 0;
+
+  if (d === 0 && h === 0) return "Необмежений";
+
+  // Normalize hours to days
+  if (h >= 24) {
+    d += Math.floor(h / 24);
+    h = h % 24;
+  }
+
+  const parts: string[] = [];
+  if (d > 0) parts.push(`${d} дн.`);
+  if (h > 0) parts.push(`${h} год.`);
+
+  return parts.join(" ");
+}

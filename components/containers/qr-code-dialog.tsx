@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Download, Printer } from "lucide-react";
+
+import { jsPDF } from "jspdf";
 
 interface QrCodeDialogProps {
   open: boolean;
@@ -16,42 +18,116 @@ export function QrCodeDialog({ open, onOpenChange, containerCode }: QrCodeDialog
   const svgRef = useRef<HTMLDivElement>(null);
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
   const qrUrl = `${appUrl}/containers/${containerCode}`;
+  const [logoSrc, setLogoSrc] = useState<string | null>(null);
+  const [logoSize, setLogoSize] = useState({ width: 48, height: 48 });
 
-  const handleDownloadPNG = () => {
+  useEffect(() => {
+    if (open) {
+      // Fetch logo and convert to base64 to ensure it works in downloads/canvas
+      fetch("/logo.png")
+        .then((res) => {
+          if (res.ok) return res.blob();
+          throw new Error("Logo not found");
+        })
+        .then((blob) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64data = reader.result as string;
+            setLogoSrc(base64data);
+
+            // Calculate aspect ratio to avoid stretching
+            const img = new Image();
+            img.onload = () => {
+              const maxSize = 80; 
+              const ratio = img.naturalWidth / img.naturalHeight;
+
+              let width = maxSize;
+              let height = maxSize;
+
+              if (ratio > 1) {
+                // Wider than tall
+                height = maxSize / ratio;
+              } else {
+                // Taller than wide
+                width = maxSize * ratio;
+              }
+
+              setLogoSize({ width, height });
+            };
+            img.src = base64data;
+          };
+          reader.readAsDataURL(blob);
+        })
+        .catch(() => setLogoSrc(null));
+    }
+  }, [open]);
+
+  const getCanvasFromSvg = (callback: (canvas: HTMLCanvasElement) => void) => {
     const svgElement = svgRef.current?.querySelector("svg");
     if (!svgElement) return;
+
     const canvas = document.createElement("canvas");
-    canvas.width = 300;
-    canvas.height = 300;
+    const size = 300;
+    canvas.width = size;
+    canvas.height = size;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
     const svgData = new XMLSerializer().serializeToString(svgElement);
     const img = new Image();
     img.crossOrigin = "anonymous";
+
     img.onload = () => {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, 300, 300);
-      ctx.drawImage(img, 0, 0, 300, 300);
+      ctx.fillStyle = "#ffffffff";
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, 0, 0, size, size);
+      callback(canvas);
+    };
+
+    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svgData)))}`;
+  };
+
+  const handleDownloadPNG = () => {
+    getCanvasFromSvg((canvas) => {
       const url = canvas.toDataURL("image/png");
       const a = document.createElement("a");
       a.href = url;
       a.download = `qr-${containerCode}.png`;
       a.click();
-    };
-    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svgData)))}`;
+    });
   };
 
-  const handleDownloadSVG = () => {
-    const svgElement = svgRef.current?.querySelector("svg");
-    if (!svgElement) return;
-    const svgData = new XMLSerializer().serializeToString(svgElement);
-    const blob = new Blob([svgData], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `qr-${containerCode}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleDownloadJPEG = () => {
+    getCanvasFromSvg((canvas) => {
+      const url = canvas.toDataURL("image/jpeg", 0.9);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `qr-${containerCode}.jpg`;
+      a.click();
+    });
+  };
+
+  const handleDownloadPDF = () => {
+    getCanvasFromSvg((canvas) => {
+      const imgData = canvas.toDataURL("image/jpeg", 1.0);
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: [100, 150] 
+      });
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgSize = 80;
+      const x = (pdfWidth - imgSize) / 2;
+      const y = (pdfHeight - imgSize) / 2 - 10;
+      pdf.addImage(imgData, "JPEG", x, y, imgSize, imgSize);
+      pdf.setFontSize(16);
+      pdf.text(containerCode, pdfWidth / 2, y + imgSize + 10, { align: "center" });
+      pdf.setFontSize(10);
+      pdf.text(qrUrl, pdfWidth / 2, y + imgSize + 20, { align: "center" });
+
+      pdf.save(`qr-${containerCode}.pdf`);
+    });
   };
 
   const handlePrint = () => {
@@ -64,7 +140,8 @@ export function QrCodeDialog({ open, onOpenChange, containerCode }: QrCodeDialog
       <html><head><title>QR - ${containerCode}</title></head>
       <body style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;font-family:sans-serif;">
         ${svgData}
-        <p style="margin-top:16px;font-size:14px;color:#666;">${containerCode}</p>
+        <p style="margin-top:16px;font-size:24px;font-weight:bold;">${containerCode}</p>
+        <p style="margin-top:8px;font-size:14px;color:#666;">${qrUrl}</p>
       </body></html>
     `);
     printWindow.document.close();
@@ -80,22 +157,38 @@ export function QrCodeDialog({ open, onOpenChange, containerCode }: QrCodeDialog
             Скануйте QR-код для швидкого доступу до тари
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col items-center gap-4">
-          <div ref={svgRef} className="rounded-lg border bg-background p-4">
-            <QRCodeSVG value={qrUrl} size={256} level="H" />
+        <div className="flex flex-col items-center gap-6 py-4">
+          <div ref={svgRef} className="rounded-xl border bg-white p-4 shadow-sm">
+            <QRCodeSVG
+              value={qrUrl}
+              size={256}
+              level="H"
+              imageSettings={logoSrc ? {
+                src: logoSrc,
+                x: undefined,
+                y: undefined,
+                height: logoSize.height,
+                width: logoSize.width,
+                excavate: true,
+              } : undefined}
+            />
           </div>
-          <p className="text-sm text-muted-foreground font-mono break-all text-center">{qrUrl}</p>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleDownloadPNG}>
-              <Download className="h-4 w-4 mr-1" />
-              PNG
+
+          <div className="grid grid-cols-2 gap-3 w-full">
+            <Button variant="outline" onClick={handleDownloadPNG}>
+              <Download className="h-4 w-4 mr-2" />
+              Завантажити PNG
             </Button>
-            <Button variant="outline" size="sm" onClick={handleDownloadSVG}>
-              <Download className="h-4 w-4 mr-1" />
-              SVG
+            <Button variant="outline" onClick={handleDownloadJPEG}>
+              <Download className="h-4 w-4 mr-2" />
+              Завантажити JPEG
             </Button>
-            <Button variant="outline" size="sm" onClick={handlePrint}>
-              <Printer className="h-4 w-4 mr-1" />
+            <Button variant="outline" onClick={handleDownloadPDF}>
+              <Download className="h-4 w-4 mr-2" />
+              Завантажити PDF
+            </Button>
+            <Button variant="outline" onClick={handlePrint}>
+              <Printer className="h-4 w-4 mr-2" />
               Друк
             </Button>
           </div>

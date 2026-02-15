@@ -11,11 +11,22 @@ import { useState } from "react";
 import { CreateProductTypeDialog } from "@/components/product-types/create-product-type-dialog";
 import { ProductTypeDto } from "@/types";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function ProductTypesPage() {
   const { isAdmin } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingType, setEditingType] = useState<ProductTypeDto | null>(null);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
   const queryClient = useQueryClient();
 
   const { data: types, isLoading } = useQuery({
@@ -23,16 +34,26 @@ export default function ProductTypesPage() {
     queryFn: productTypesApi.getAll,
   });
 
-  const handleDelete = async (id: number) => {
-    if (confirm("Ви впевнені, що хочете видалити цей тип продукту? Це може призвести до проблем з існуючими продуктами.")) {
-      try {
-        await productTypesApi.delete(id);
-        toast.success("Тип продукту видалено");
-        queryClient.invalidateQueries({ queryKey: ["productTypes"] });
-      } catch (error) {
-        toast.error(getApiErrorMessage(error));
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await productTypesApi.delete(deleteId);
+      toast.success("Тип продукту видалено");
+      queryClient.invalidateQueries({ queryKey: ["productTypes"] });
+    } catch (error) {
+      const message = getApiErrorMessage(error);
+      if (message.includes("is used by existing products")) {
+        toast.error("Не можна видалити цей тип продукту, оскільки він використовується існуючими продуктами.");
+      } else {
+        toast.error(message);
       }
+    } finally {
+      setDeleteId(null);
     }
+  };
+
+  const handleDeleteClick = (id: number) => {
+    setDeleteId(id);
   };
 
   const handleEdit = (type: ProductTypeDto) => {
@@ -68,7 +89,7 @@ export default function ProductTypesPage() {
       ) : (
         <ProductTypesList
           types={types || []}
-          onDelete={handleDelete}
+          onDelete={handleDeleteClick}
           onEdit={handleEdit}
         />
       )}
@@ -78,6 +99,25 @@ export default function ProductTypesPage() {
         onOpenChange={handleOpenChange}
         typeToEdit={editingType}
       />
+
+      <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ви впевнені?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ви впевнені, що хочете видалити цей тип продукту?
+              <br />
+              Якщо до цього типу прив'язані існуючі продукти, система <strong>не дозволить</strong> видалення.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Скасувати</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Видалити
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

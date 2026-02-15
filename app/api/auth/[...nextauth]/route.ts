@@ -24,7 +24,7 @@ export const authOptions: NextAuthOptions = {
     callbacks: {
         async jwt({ token, account }) {
             if (account) {
-                token.accessToken = account.id_token; // Use id_token as bearer for backend if needed, or access_token
+                token.accessToken = account.id_token;
             }
             return token;
         },

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Home } from "lucide-react";
+import { useBreadcrumbs } from "@/lib/breadcrumbs-context";
 
 const routeLabels: Record<string, string> = {
   containers: "Тара",
@@ -16,13 +17,15 @@ const routeLabels: Record<string, string> = {
 
 export function Breadcrumbs() {
   const pathname = usePathname();
+  const { getLabel } = useBreadcrumbs();
   const segments = pathname.split("/").filter(Boolean);
 
   if (segments.length === 0) return null;
 
   const crumbs = segments.map((segment, index) => {
     const href = "/" + segments.slice(0, index + 1).join("/");
-    const label = routeLabels[segment] || decodeURIComponent(segment);
+    // Try to get dynamic label first, then static map, then decode
+    const label = getLabel(segment) || routeLabels[segment] || decodeURIComponent(segment);
     const isLast = index === segments.length - 1;
     return { href, label, isLast };
   });

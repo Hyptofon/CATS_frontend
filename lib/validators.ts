@@ -3,7 +3,7 @@ import { UserRole } from "@/types";
 
 // ===== Helper: JSON validator =====
 // ===== Helper: JSON validator =====
-const optionalJsonString = z.any(); // Allow valid JSON object or string
+const optionalJsonString = z.any().optional().nullable(); // Allow valid JSON object or string
 
 
 // ===== Container validators (matches CreateContainerDtoValidator / UpdateContainerDtoValidator) =====
@@ -157,9 +157,13 @@ export const createProductSchema = z.object({
   productTypeId: z.coerce
     .number()
     .gt(0, "Оберіть тип продукту"),
-  shelfLifeDays: z.coerce
+  shelfLifeDays: z
     .number()
     .min(0, "Термін придатності не може бути від'ємним")
+    .nullable(),
+  shelfLifeHours: z
+    .number()
+    .min(0, "Термін придатності (години) не може бути від'ємним")
     .nullable(),
 });
 
@@ -171,9 +175,13 @@ export const createProductTypeSchema = z.object({
     .string()
     .min(1, "Назва типу продукту обов'язкова")
     .max(100, "Назва типу продукту не може перевищувати 100 символів"),
-  shelfLifeDays: z.coerce
+  shelfLifeDays: z
     .number()
     .min(0, "Термін придатності не може бути від'ємним")
+    .nullable(),
+  shelfLifeHours: z
+    .number()
+    .min(0, "Термін придатності (години) не може бути від'ємним")
     .nullable(),
   meta: optionalJsonString,
 });
@@ -225,6 +233,7 @@ export const updateUserSchema = z.object({
   role: z.nativeEnum(UserRole, { errorMap: () => ({ message: "Невалідна роль" }) })
     .optional()
     .nullable(),
+  isActive: z.boolean().optional(),
 });
 
 // ===== Update Profile validators (matches UpdateProfileDtoValidator) =====

@@ -64,11 +64,17 @@ export function CreateContainerTypeDialog({
   useEffect(() => {
     if (open) {
       if (typeToEdit) {
+        // Map names to IDs
+        const allowedIds = productTypes
+          ?.filter((pt) => typeToEdit.allowedProductTypeNames.includes(pt.name))
+          .map((pt) => pt.id) || [];
+
         form.reset({
           name: typeToEdit.name,
           codePrefix: typeToEdit.codePrefix,
           defaultUnit: typeToEdit.defaultUnit,
-          allowedProductTypeIds: [], // TODO: Fix this by fetching details 
+          allowedProductTypeIds: allowedIds,
+          meta: typeToEdit.meta || undefined, // Ensure meta is handled if it exists
         });
       } else {
         form.reset({
@@ -76,10 +82,11 @@ export function CreateContainerTypeDialog({
           codePrefix: "",
           defaultUnit: "",
           allowedProductTypeIds: [],
+          meta: undefined,
         });
       }
     }
-  }, [open, typeToEdit, form]);
+  }, [open, typeToEdit, form, productTypes]);
 
   const onSubmit = async (data: CreateContainerTypeFormData) => {
     try {
