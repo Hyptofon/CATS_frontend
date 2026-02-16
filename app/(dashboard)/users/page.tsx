@@ -36,14 +36,14 @@ export default function UsersPage() {
 
   return (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold tracking-tight"><span className="gradient-text">Користувачі</span></h1>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setInviteOpen(true)}>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row">
+          <Button variant="outline" onClick={() => setInviteOpen(true)} className="w-full sm:w-auto">
             <Mail className="h-4 w-4 mr-2" />
             Запросити
           </Button>
-          <Button onClick={() => setCreateOpen(true)}>
+          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-4 w-4 mr-2" />
             Створити вручну
           </Button>
