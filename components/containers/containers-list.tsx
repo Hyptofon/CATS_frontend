@@ -27,14 +27,14 @@ interface ContainersListProps {
 export function ContainersList({ containers, onEdit, onDelete }: ContainersListProps) {
   const { isAdmin } = useAuth();
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadgeVariant = (status: string): "success" | "secondary" | "default" => {
     switch (status) {
       case "Full":
-        return "bg-green-500 hover:bg-green-600";
+        return "success";
       case "Empty":
-        return "bg-gray-500 hover:bg-gray-600";
+        return "secondary";
       default:
-        return "bg-blue-500 hover:bg-blue-600";
+        return "default";
     }
   };
 
@@ -56,10 +56,10 @@ export function ContainersList({ containers, onEdit, onDelete }: ContainersListP
 
   const getRowClass = (container: ContainerDto) => {
     if (container.currentExpirationDate && isExpired(container.currentExpirationDate)) {
-      return "bg-red-50 dark:bg-red-900/10 hover:bg-red-100 dark:hover:bg-red-900/20";
+      return "bg-gradient-to-r from-red-50/80 to-transparent dark:from-red-900/10 dark:to-transparent border-l-2 border-l-red-400";
     }
     if (container.currentFilledAt && isFilledToday(container.currentFilledAt)) {
-      return "bg-blue-50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/20";
+      return "bg-gradient-to-r from-primary/5 to-transparent dark:from-primary/5 dark:to-transparent border-l-2 border-l-primary";
     }
     return "";
   };
@@ -68,15 +68,15 @@ export function ContainersList({ containers, onEdit, onDelete }: ContainersListP
     <>
       {/* Mobile View: Cards */}
       <div className="grid gap-4 md:hidden">
-        {containers.map((container) => (
-          <Card key={container.id} className={getRowClass(container)}>
+        {containers.map((container, index) => (
+          <Card key={container.id} className={`${getRowClass(container)} card-accent-top animate-fade-in-up`} style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'backwards' }}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-lg font-bold">
                 <Link href={`/containers/${container.code}`} className="hover:underline">
                   📦 {container.code}
                 </Link>
               </CardTitle>
-              <Badge className={getStatusColor(container.status)}>
+              <Badge variant={getStatusBadgeVariant(container.status)}>
                 {container.status}
               </Badge>
             </CardHeader>
@@ -123,7 +123,7 @@ export function ContainersList({ containers, onEdit, onDelete }: ContainersListP
       </div>
 
       {/* Desktop View: Table */}
-      <div className="hidden md:block rounded-md border">
+      <div className="hidden md:block rounded-xl border border-border/50 overflow-hidden dark:border-white/[0.06]">
         <Table>
           <TableHeader>
             <TableRow>
@@ -161,7 +161,7 @@ export function ContainersList({ containers, onEdit, onDelete }: ContainersListP
                     {container.volume} {container.unit}
                   </TableCell>
                   <TableCell>
-                    <Badge className={getStatusColor(container.status)}>
+                    <Badge variant={getStatusBadgeVariant(container.status)}>
                       {container.status}
                     </Badge>
                   </TableCell>

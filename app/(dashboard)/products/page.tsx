@@ -63,11 +63,11 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-balance">
-          Продукти
+        <h1 className="text-2xl font-bold tracking-tight">
+          <span className="gradient-text">Продукти</span>
           {products && (
             <span className="text-muted-foreground font-normal text-lg ml-2">
               ({products.length})
@@ -84,7 +84,7 @@ export default function ProductsPage() {
               {/* Mobile FAB */}
               <button
                 onClick={() => setCreateOpen(true)}
-                className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg lg:hidden md:hidden"
+                className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0891b2] to-[#06b6d4] text-white shadow-xl shadow-primary/30 lg:hidden md:hidden hover:scale-110 active:scale-95 transition-all duration-300 animate-pulse-glow"
                 aria-label="Створити продукт"
               >
                 <Plus className="h-6 w-6" />

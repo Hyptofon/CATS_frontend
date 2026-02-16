@@ -28,7 +28,7 @@ export function ContainerFilters({
   };
 
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 dark:bg-card/40 dark:border-white/[0.06]">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Search */}
         <div className="flex flex-col gap-1.5">

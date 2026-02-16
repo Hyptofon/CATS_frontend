@@ -9,7 +9,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
-import { Chrome } from "lucide-react"; // Using Chrome icon as Google placeholder if needed, or just text
+import { Sparkles } from "lucide-react";
 
 export default function LoginPage() {
     const handleLogin = () => {
@@ -17,40 +17,54 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
-            <Card className="w-full max-w-md shadow-lg">
-                <CardHeader className="text-center">
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                            className="w-6 h-6 text-primary"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3.25h3m-3-3.75h3m-12-3h15.75c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-3.75a2.25 2.25 0 01-2.25 2.25h-9a2.25 2.25 0 01-2.25-2.25h-3.75c-.621 0-1.125-.504-1.125-1.125v-4.5c0-.621.504-1.125 1.125-1.125z"
-                            />
-                        </svg>
+        <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-background">
+            {/* Rich gradient mesh background — shows the multi-color sweep */}
+            <div className="absolute inset-0 bg-[linear-gradient(160deg,#f8faff_0%,#eef4fb_25%,#e8f4f0_50%,#f5f0ff_75%,#f8faff_100%)] dark:bg-[linear-gradient(160deg,#0A0E17_0%,#0d1420_40%,#161B26_100%)]" />
+
+            {/* Extra decorative gradient streaks for light mode */}
+            <div className="absolute top-0 left-0 right-0 h-[60%] bg-gradient-to-b from-primary/[0.03] to-transparent pointer-events-none dark:from-primary/[0.02]" />
+            <div className="absolute bottom-0 left-0 right-0 h-[40%] bg-gradient-to-t from-violet-500/[0.02] to-transparent pointer-events-none dark:from-violet-500/[0.01]" />
+
+            {/* Floating gradient orbs — BIGGER for light mode impact */}
+            <div className="login-orb login-orb-1" />
+            <div className="login-orb login-orb-2" />
+            <div className="login-orb login-orb-3" />
+
+            {/* Login Card — Premium glass with luxury shadow */}
+            <Card className="w-full max-w-md relative z-10 glass border-primary/10 dark:border-primary/15 shadow-[var(--luxury-shadow-elevated)] dark:shadow-neon animate-fade-in-scale">
+                {/* Gradient accent top line — thicker, bolder */}
+                <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#0891b2] via-[#06b6d4] to-[#22d3ee] rounded-t-xl" />
+
+                <CardHeader className="text-center pt-10 pb-4">
+                    {/* Logo with gradient ring background */}
+                    <div className="mx-auto mb-5 relative">
+                        <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-background/80 backdrop-blur-sm shadow-lg shadow-primary/20 animate-pulse-glow ring-2 ring-primary/20 overflow-hidden">
+                            <img src="/logo.png" alt="CATS" loading="eager" className="w-14 h-14 object-contain drop-shadow-lg transition-transform duration-500 hover:scale-110 hover:rotate-3" />
+                        </div>
+                        {/* Sparkle decoration */}
+                        <Sparkles className="absolute -top-1 -right-1 w-4 h-4 text-primary/60 animate-icon-bounce" />
                     </div>
-                    <CardTitle className="text-2xl font-bold">CATS</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-4xl font-extrabold gradient-text-animated tracking-tight">CATS</CardTitle>
+                    <CardDescription className="text-sm mt-2 font-medium">
                         Container Accounting & Tracking System
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="text-center text-sm text-muted-foreground mb-4">
+
+                <CardContent className="space-y-6 pb-10 px-8">
+                    <div className="text-center text-sm text-muted-foreground">
                         Увійдіть, щоб отримати доступ до системи обліку тари.
                     </div>
+
+                    {/* Thick gradient divider */}
+                    <div className="h-[2px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+
+                    {/* Google Sign-In button — premium feel */}
                     <Button
                         variant="outline"
-                        className="w-full py-6 text-base font-medium flex items-center justify-center gap-2"
+                        className="w-full py-7 text-base font-semibold flex items-center justify-center gap-3 group rounded-xl border-2 hover:border-primary/40 hover:shadow-[var(--luxury-shadow-hover)] dark:hover:shadow-neon/30 transition-all duration-300 hover:-translate-y-0.5"
                         onClick={handleLogin}
                     >
-                        <svg className="h-5 w-5" viewBox="0 0 24 24">
+                        <svg className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" viewBox="0 0 24 24">
                             <path
                                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                                 fill="#4285F4"

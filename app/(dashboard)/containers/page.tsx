@@ -78,8 +78,8 @@ export default function ContainersPage() {
     <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
-        <h1 className="text-3xl font-bold tracking-tight text-balance bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-transparent">
-          Тара
+        <h1 className="text-3xl font-bold tracking-tight">
+          <span className="gradient-text">Тара</span>
           {containers && (
             <span className="text-muted-foreground font-light text-xl ml-3 align-middle">
               {containers.length}
@@ -108,7 +108,7 @@ export default function ContainersPage() {
               {/* Mobile FAB */}
               <button
                 onClick={() => setCreateOpen(true)}
-                className="fixed bottom-24 right-6 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-primary to-blue-600 text-primary-foreground shadow-xl shadow-primary/30 lg:hidden md:hidden hover:scale-110 active:scale-95 transition-all duration-300 backdrop-blur-sm"
+                className="fixed bottom-24 right-6 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#0891b2] to-[#06b6d4] text-white shadow-xl shadow-primary/30 lg:hidden md:hidden hover:scale-110 active:scale-95 transition-all duration-300 animate-pulse-glow"
                 aria-label="Створити тару"
               >
                 <Plus className="h-6 w-6" />
@@ -141,7 +141,7 @@ export default function ContainersPage() {
       {isLoading ? (
         <div className="flex flex-col gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full rounded-lg" />
+            <Skeleton key={i} className={`h-16 w-full rounded-xl stagger-${i + 1}`} style={{ animationFillMode: 'backwards' }} />
           ))}
         </div>
       ) : (

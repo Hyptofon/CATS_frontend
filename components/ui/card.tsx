@@ -9,7 +9,11 @@ const Card = React.forwardRef<
     <div
         ref={ref}
         className={cn(
-            "rounded-xl border bg-card/50 backdrop-blur-sm text-card-foreground shadow-sm transition-all duration-300 hover:shadow-md hover:bg-card/80 hover:border-primary/20",
+            "rounded-xl border bg-card/80 backdrop-blur-sm text-card-foreground transition-all duration-300 ease-out",
+            "shadow-[var(--luxury-shadow)] hover:shadow-[var(--luxury-shadow-hover)]",
+            "hover:-translate-y-1.5 hover:scale-[1.01] hover:border-primary/25",
+            "dark:bg-card/40 dark:backdrop-blur-md dark:border-white/[0.06] dark:shadow-sm dark:hover:border-primary/20 dark:hover:shadow-neon",
+            "relative overflow-hidden",
             className
         )}
         {...props}
@@ -35,7 +39,10 @@ const CardTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <h3
         ref={ref}
-        className={cn("font-semibold leading-none tracking-tight bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent", className)}
+        className={cn(
+            "font-semibold leading-none tracking-tight",
+            className
+        )}
         {...props}
     />
 ))

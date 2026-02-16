@@ -4,7 +4,7 @@ import { useRef, useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, Printer } from "lucide-react";
+import { Download, Printer, QrCode } from "lucide-react";
 
 import { jsPDF } from "jspdf";
 
@@ -38,7 +38,7 @@ export function QrCodeDialog({ open, onOpenChange, containerCode }: QrCodeDialog
             // Calculate aspect ratio to avoid stretching
             const img = new Image();
             img.onload = () => {
-              const maxSize = 80; 
+              const maxSize = 80;
               const ratio = img.naturalWidth / img.naturalHeight;
 
               let width = maxSize;
@@ -113,7 +113,7 @@ export function QrCodeDialog({ open, onOpenChange, containerCode }: QrCodeDialog
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: [100, 150] 
+        format: [100, 150]
       });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
@@ -158,36 +158,48 @@ export function QrCodeDialog({ open, onOpenChange, containerCode }: QrCodeDialog
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-6 py-4">
-          <div ref={svgRef} className="rounded-xl border bg-white p-4 shadow-sm">
-            <QRCodeSVG
-              value={qrUrl}
-              size={256}
-              level="H"
-              imageSettings={logoSrc ? {
-                src: logoSrc,
-                x: undefined,
-                y: undefined,
-                height: logoSize.height,
-                width: logoSize.width,
-                excavate: true,
-              } : undefined}
-            />
+          {/* QR with premium gradient border (no spin — scannable!) */}
+          <div className="qr-gradient-border animate-fade-in-scale">
+            <div ref={svgRef} className="rounded-xl bg-white p-4">
+              <QRCodeSVG
+                value={qrUrl}
+                size={256}
+                level="H"
+                imageSettings={logoSrc ? {
+                  src: logoSrc,
+                  x: undefined,
+                  y: undefined,
+                  height: logoSize.height,
+                  width: logoSize.width,
+                  excavate: true,
+                } : undefined}
+              />
+            </div>
           </div>
 
+          {/* Container code badge */}
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 border border-primary/15">
+            <QrCode className="h-4 w-4 text-primary" />
+            <span className="text-sm font-bold gradient-text tracking-wider">{containerCode}</span>
+          </div>
+
+          {/* Gradient divider */}
+          <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+
           <div className="grid grid-cols-2 gap-3 w-full">
-            <Button variant="outline" onClick={handleDownloadPNG}>
+            <Button variant="outline" onClick={handleDownloadPNG} className="animate-fade-in-up" style={{ animationDelay: '0.1s', animationFillMode: 'backwards' }}>
               <Download className="h-4 w-4 mr-2" />
-              Завантажити PNG
+              PNG
             </Button>
-            <Button variant="outline" onClick={handleDownloadJPEG}>
+            <Button variant="outline" onClick={handleDownloadJPEG} className="animate-fade-in-up" style={{ animationDelay: '0.15s', animationFillMode: 'backwards' }}>
               <Download className="h-4 w-4 mr-2" />
-              Завантажити JPEG
+              JPEG
             </Button>
-            <Button variant="outline" onClick={handleDownloadPDF}>
+            <Button variant="outline" onClick={handleDownloadPDF} className="animate-fade-in-up" style={{ animationDelay: '0.2s', animationFillMode: 'backwards' }}>
               <Download className="h-4 w-4 mr-2" />
-              Завантажити PDF
+              PDF
             </Button>
-            <Button variant="outline" onClick={handlePrint}>
+            <Button variant="outline" onClick={handlePrint} className="animate-fade-in-up" style={{ animationDelay: '0.25s', animationFillMode: 'backwards' }}>
               <Printer className="h-4 w-4 mr-2" />
               Друк
             </Button>

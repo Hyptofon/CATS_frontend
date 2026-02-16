@@ -2,21 +2,22 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 shadow-sm",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+          "border-transparent bg-gradient-to-r from-[#0891b2] to-[#06b6d4] text-white shadow-sm hover:shadow-md dark:shadow-neon/30",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
-          "border-transparent bg-destructive/15 text-destructive hover:bg-destructive/25 border-destructive/20",
-        outline: "text-foreground",
+          "border-transparent bg-gradient-to-r from-red-500/15 to-red-400/15 text-red-600 dark:text-red-400 border-red-500/20 hover:from-red-500/25 hover:to-red-400/25",
+        outline:
+          "text-foreground border-primary/30",
         success:
-          "border-transparent bg-success/15 text-success hover:bg-success/25 border-success/20",
+          "border-transparent bg-gradient-to-r from-emerald-500/15 to-emerald-400/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 hover:from-emerald-500/25 hover:to-emerald-400/25",
         warning:
-          "border-transparent bg-warning/15 text-warning-foreground hover:bg-warning/25 border-warning/20",
+          "border-transparent bg-gradient-to-r from-amber-500/15 to-amber-400/15 text-amber-600 dark:text-amber-400 border-amber-500/20 hover:from-amber-500/25 hover:to-amber-400/25",
       },
     },
     defaultVariants: {

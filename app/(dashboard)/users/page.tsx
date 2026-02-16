@@ -35,9 +35,9 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Користувачі</h1>
+        <h1 className="text-2xl font-bold tracking-tight"><span className="gradient-text">Користувачі</span></h1>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setInviteOpen(true)}>
             <Mail className="h-4 w-4 mr-2" />

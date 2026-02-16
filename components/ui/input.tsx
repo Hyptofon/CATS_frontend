@@ -7,7 +7,14 @@ const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLI
       <input
         type={type}
         className={cn(
-          "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:h-10 h-12 text-base md:text-sm",
+          "flex h-10 w-full rounded-lg border border-input bg-background/80 backdrop-blur-sm px-3 py-2 text-sm ring-offset-background",
+          "file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground",
+          "transition-all duration-300 ease-out",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-0 focus-visible:border-primary/50",
+          "focus-visible:shadow-[0_0_0_3px_rgba(6,182,212,0.1)] dark:focus-visible:shadow-[0_0_15px_rgba(6,182,212,0.15)]",
+          "hover:border-primary/30",
+          "disabled:cursor-not-allowed disabled:opacity-50",
+          "md:h-10 h-12 text-base md:text-sm",
           className
         )}
         ref={ref}
