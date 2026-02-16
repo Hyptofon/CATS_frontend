@@ -11,54 +11,54 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
 } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateForInput } from "@/lib/utils";
 import { useEffect } from "react";
 
 interface UpdateFillDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  container: ContainerDto;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    container: ContainerDto;
 }
 
 export function UpdateFillDialog({ open, onOpenChange, container }: UpdateFillDialogProps) {
-  const queryClient = useQueryClient();
+    const queryClient = useQueryClient();
 
-  const { data: products } = useQuery({
-    queryKey: ["products"],
-    queryFn: productsApi.getAll,
-  });
+    const { data: products } = useQuery({
+        queryKey: ["products"],
+        queryFn: productsApi.getAll,
+    });
 
-  const form = useForm<UpdateContainerFillFormData>({
-    resolver: zodResolver(updateContainerFillSchema),
-  });
+    const form = useForm<UpdateContainerFillFormData>({
+        resolver: zodResolver(updateContainerFillSchema),
+    });
 
-  const {
-    reset,
-    watch,
-      setError,
-    handleSubmit,
-    formState: { isSubmitting },
-  } = form;
+    const {
+        reset,
+        watch,
+        setError,
+        handleSubmit,
+        formState: { isSubmitting },
+    } = form;
 
-  useEffect(() => {
-    if (open && container) {
-      reset({
-        productId: container.currentProductId,
-        quantity: container.currentQuantity || 0,
-        unit: container.unit,
-        productionDate: formatDateForInput(container.currentProductionDate),
-        expirationDate: formatDateForInput(container.currentExpirationDate),
-      });
-    }
-  }, [open, container, reset]);
+    useEffect(() => {
+        if (open && container) {
+            reset({
+                productId: container.currentProductId,
+                quantity: container.currentQuantity || 0,
+                unit: container.unit,
+                productionDate: formatDateForInput(container.currentProductionDate),
+                expirationDate: formatDateForInput(container.currentExpirationDate),
+            });
+        }
+    }, [open, container, reset]);
     watch("productId");
 
     const onSubmit = async (data: UpdateContainerFillFormData) => {

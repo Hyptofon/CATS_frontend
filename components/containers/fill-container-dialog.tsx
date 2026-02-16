@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/form";
 import { useEffect } from "react";
 import { DatePicker } from "@/components/ui/date-picker";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 
 interface FillContainerDialogProps {
   open: boolean;
@@ -196,16 +197,16 @@ export function FillContainerDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="productionDate"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Дата виробництва <span className="text-destructive">*</span></FormLabel>
-                    <DatePicker
+                    <FormLabel>Дата та час виробництва <span className="text-destructive">*</span></FormLabel>
+                    <DateTimePicker
                       date={field.value ? new Date(field.value) : undefined}
-                      onSelect={(date) => field.onChange(date?.toISOString())}
+                      setDate={(date) => field.onChange(date ? date.toISOString() : "")}
                     />
                     <FormMessage />
                   </FormItem>
@@ -218,10 +219,9 @@ export function FillContainerDialog({
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
                     <FormLabel>Термін придатності</FormLabel>
-                    <DatePicker
+                    <DateTimePicker
                       date={field.value ? new Date(field.value) : undefined}
-                      onSelect={(date) => field.onChange(date?.toISOString())}
-                      placeholder="Не обмежений"
+                      setDate={(date) => field.onChange(date ? date.toISOString() : undefined)}
                     />
                     <FormMessage />
                   </FormItem>
