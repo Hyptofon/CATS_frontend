@@ -75,37 +75,40 @@ export default function ContainersPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-balance">
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <h1 className="text-3xl font-bold tracking-tight text-balance bg-gradient-to-br from-foreground to-foreground/50 bg-clip-text text-transparent">
           Тара
           {containers && (
-            <span className="text-muted-foreground font-normal text-lg ml-2">
-              ({containers.length})
+            <span className="text-muted-foreground font-light text-xl ml-3 align-middle">
+              {containers.length}
             </span>
           )}
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setShowFilters(!showFilters)}
-            className="lg:hidden"
+            className="lg:hidden border-dashed hover:border-primary/50 transition-colors"
           >
-            <Filter className="h-4 w-4 mr-1" />
+            <Filter className="h-4 w-4 mr-2 text-primary" />
             Фільтри
           </Button>
           {isAdmin && (
             <>
-              <Button onClick={() => setCreateOpen(true)} className="hidden md:flex">
+              <Button
+                onClick={() => setCreateOpen(true)}
+                className="hidden md:flex bg-gradient-to-r from-primary to-blue-600 hover:from-primary/90 hover:to-blue-600/90 shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all duration-300 transform hover:-translate-y-0.5"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Створити тару
               </Button>
               {/* Mobile FAB */}
               <button
                 onClick={() => setCreateOpen(true)}
-                className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg lg:hidden md:hidden"
+                className="fixed bottom-24 right-6 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-r from-primary to-blue-600 text-primary-foreground shadow-xl shadow-primary/30 lg:hidden md:hidden hover:scale-110 active:scale-95 transition-all duration-300 backdrop-blur-sm"
                 aria-label="Створити тару"
               >
                 <Plus className="h-6 w-6" />
